@@ -1,5 +1,5 @@
-import z from "@deepseek-ai/schemastery";
 import { Context } from "@deepseek-ai/cordis";
+import z from "@deepseek-ai/schemastery";
 /**
  * 输入框 `@` 引用候选（PROTOCOL.md「输入框引用扩展」）。
  *
@@ -2101,4 +2101,3 @@ export declare const name = "deeppilot";
 export declare const inject: string[];
 export declare function apply(ctx: Context, options: unknown): void;
 export {};
-//# sourceMappingURL=index.d.ts.map
