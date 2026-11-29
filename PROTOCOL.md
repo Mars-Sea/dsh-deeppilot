@@ -587,7 +587,8 @@ Message 投影：
 
   | 宿主工具 | `kind` | `value` | 其他字段 |
   | --- | --- | --- | --- |
-  | `read` / `write` / `edit` / `str_replace_editor` | `path` | 文件路径 | — |
+  | `read` / `write` / `edit` / `str_replace_editor` / `document_*` / `office_*` | `path` | 文件路径 | — |
+  | `apply_patch` | `path` | 首个变更文件路径（含移动目标） | 多文件时 `label` 为 `+N` |
   | `bash` | `command` | 命令（空白折叠为单行） | `label`：宿主给的说明 |
   | `grep` / `glob` | `pattern` | 搜索式 | `scope`：搜索目录 |
   | `web_fetch` / `web_search` | `url` 或 `text` | 网址；没有网址时为查询词 | — |

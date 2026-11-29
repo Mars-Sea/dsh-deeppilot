@@ -12,11 +12,11 @@ const packageJson = JSON.parse(
   devDependencies?: Record<string, string>
 }
 
-const DSH_BUILD_VERSION = '0.2.3-alpha.2'
+const DSH_BUILD_VERSION = '0.2.3-alpha.3'
 const DSH_RANGE = '>=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0'
 const DSH_ADMITTED = [
   '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2',
-  '0.2.3-alpha.1', DSH_BUILD_VERSION, '0.2.3-alpha.3', '0.2.3-rc.1', '0.2.3',
+  '0.2.3-alpha.1', '0.2.3-alpha.2', DSH_BUILD_VERSION, '0.2.3-rc.1', '0.2.3',
 ]
 const DSH_REFUSED = [
   '0.1.7-rc.2',
@@ -76,8 +76,8 @@ test('DSH and npm both admit the RC and Alpha series in the published range', ()
 
 test('vendor peer ranges cover the RC and Alpha runtime libraries', () => {
   for (const [name, version, rcVersion] of [
-    ['@deepseek-ai/cordis', '4.2.0-alpha.1', '4.1.0'],
-    ['@deepseek-ai/schemastery', '3.20.0-alpha.1', '3.19.0'],
+    ['@deepseek-ai/cordis', '4.2.0-alpha.2', '4.1.0'],
+    ['@deepseek-ai/schemastery', '3.20.0-alpha.2', '3.19.0'],
   ] as const) {
     assert.equal(packageJson.devDependencies?.[name], version)
     const range = packageJson.peerDependencies?.[name]

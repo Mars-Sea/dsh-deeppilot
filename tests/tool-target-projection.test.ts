@@ -13,6 +13,17 @@ test('toolTargetOf：规则表内的工具按类别归一化，参数名不外�
   assert.deepEqual(toolTargetOf('write', args({ file_path: 'b.md', content: '# t' })), { kind: 'path', value: 'b.md' })
   assert.deepEqual(toolTargetOf('edit', args({ file_path: 'c.ts', old_string: 'x', new_string: 'y' })), { kind: 'path', value: 'c.ts' })
   assert.deepEqual(toolTargetOf('str_replace_editor', args({ command: 'view', path: 'd.ts' })), { kind: 'path', value: 'd.ts' })
+  assert.deepEqual(toolTargetOf('document_render', args({ input: 'slides/deck.pptx', pages: [1] })), { kind: 'path', value: 'slides/deck.pptx' })
+  assert.deepEqual(toolTargetOf('document_convert', args({ input: 'doc.docx', format: 'pdf' })), { kind: 'path', value: 'doc.docx' })
+  assert.deepEqual(toolTargetOf('office_recalculate', args({ input: 'sheet.xlsx', format: 'xlsx' })), { kind: 'path', value: 'sheet.xlsx' })
+  assert.deepEqual(
+    toolTargetOf('apply_patch', args({ input: '*** Begin Patch\n*** Update File: src/a.ts\n@@\n-x\n+y\n*** End Patch' })),
+    { kind: 'path', value: 'src/a.ts' },
+  )
+  assert.deepEqual(
+    toolTargetOf('apply_patch', args({ input: '*** Begin Patch\n*** Update File: old.ts\n*** Move to: new.ts\n@@\n-x\n+y\n*** Add File: b.ts\n+1\n*** Delete File: c.ts\n*** End Patch' })),
+    { kind: 'path', value: 'new.ts', label: '+2' },
+  )
   assert.deepEqual(
     toolTargetOf('bash', args({ command: 'npm test\n  --watch=false', description: 'Run tests', timeoutMs: 1000 })),
     { kind: 'command', value: 'npm test --watch=false', label: 'Run tests' },
@@ -56,6 +67,8 @@ test('named send_message targets survive live projection and result merging alon
 
 test('toolTargetOf：规则表外、坏参数、缺参数一律不附带', () => {
   assert.equal(toolTargetOf('todo_write', args({ todos: [] })), undefined)
+  assert.equal(toolTargetOf('apply_patch', args({ input: '*** Add File: missing-envelope.ts' })), undefined)
+  assert.equal(toolTargetOf('document_render', args({ input: '  ' })), undefined)
   assert.equal(toolTargetOf('ask_user_question', args({ questions: [] })), undefined)
   assert.equal(toolTargetOf('read', '{not json'), undefined)
   assert.equal(toolTargetOf('read', '[1]'), undefined)

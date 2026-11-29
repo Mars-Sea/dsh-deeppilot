@@ -274,6 +274,7 @@ const LLM_ERROR_CODE_LABELS: Readonly<Record<string, string>> = {
   CONTEXT_WINDOW_EXCEEDED: '请求内容超出模型上下文窗口上限',
   EMPTY_RESPONSE: '模型返回了空响应',
   MALFORMED_RESPONSE: '模型响应格式异常',
+  INVALID_TOOL_ARGUMENTS: '模型返回的工具参数格式无效',
   STREAM_CLOSED: '模型输出流意外中断',
   NO_ADAPTER: '未找到匹配的模型提供方适配器',
   UNKNOWN_MODEL: '未配置该模型',
@@ -677,6 +678,10 @@ export const MAX_TOOL_TARGET_LABEL_BYTES = 256
 
 /** 读写文件类工具：路径即操作对象。 */
 const PATH_TARGET_TOOLS = new Set(['read', 'write', 'edit', 'str_replace_editor'])
+const DOCUMENT_TARGET_TOOLS = new Set([
+  'document_render', 'document_convert', 'document_recalculate',
+  'office_render', 'office_convert', 'office_recalculate',
+])
 /** 搜索类工具：搜索式为主值，搜索目录为范围。 */
 const PATTERN_TARGET_TOOLS = new Set(['grep', 'glob'])
 /** 网页类工具：有网址给网址，否则给查询词。 */
@@ -720,6 +725,14 @@ export function toolTargetOf(name: unknown, raw: unknown): ToolTargetProjection 
     const path = pick('file_path', 'path')
     return path ? { kind: 'path', value: boundPath(path) } : undefined
   }
+  if (DOCUMENT_TARGET_TOOLS.has(name)) {
+    const path = pick('input')
+    return path ? { kind: 'path', value: boundPath(path) } : undefined
+  }
+  if (name === 'apply_patch') {
+    const patch = typeof args.input === 'string' ? args.input : undefined
+    return patch ? applyPatchTargetOf(patch) : undefined
+  }
   if (name === 'bash') {
     const command = pick('command')
     if (!command) return undefined
@@ -752,6 +765,25 @@ export function toolTargetOf(name: unknown, raw: unknown): ToolTargetProjection 
     return text ? { kind: 'text', value: boundText(text, MAX_TOOL_TARGET_VALUE_BYTES) } : undefined
   }
   return undefined
+}
+
+/** 只读取补丁操作头，避免把正文当作文件路径。 */
+function applyPatchTargetOf(patch: string): ToolTargetProjection | undefined {
+  const envelope = patch.trim().replace(/^<<(?:'EOF'|"EOF"|EOF)\r?\n([\s\S]*)\r?\nEOF$/, '$1')
+  if (!/^\*\*\* Begin Patch[ \t]*\r?\n/.test(envelope) || !/\r?\n\*\*\* End Patch$/.test(envelope)) return undefined
+  const paths = new Set<string>()
+  const headers = /^\*\*\* (Add|Update|Delete) File: ([^\r\n]+)(?:\r?\n\*\*\* Move to: ([^\r\n]+))?/gm
+  for (const [, operation, source, destination] of envelope.matchAll(headers)) {
+    const path = (operation === 'Update' ? destination?.trim() : undefined) || source?.trim()
+    if (path) paths.add(path)
+  }
+  const first = paths.values().next().value
+  if (first === undefined) return undefined
+  return {
+    kind: 'path',
+    value: boundPath(first),
+    ...(paths.size > 1 ? { label: `+${paths.size - 1}` } : {}),
+  }
 }
 
 /** 命令 / 文本：空白折叠成单个空格（手机上只显示一行），超限砍结尾加「…」。 */

@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { translateOrThrow } from '../../src/client/i18n.ts'
 
 const addPhone = (page: Page) => page.getByRole('button', { name: '添加手机', exact: true })
 const more = (page: Page, name = 'iPhone 17 Pro') => page.getByLabel(`设备“${name}”的更多操作`, { exact: true })
@@ -192,7 +193,7 @@ test('连接上限与帮助分别展开，保存沿用原回调', async ({ page 
   await page.goto('/')
   await page.getByRole('button', { name: '远程连接选项', exact: true }).click()
   await expect(page.getByText('推荐设置流程', { exact: true })).toBeHidden()
-  await page.getByLabel('每个公网来源的连接上限', { exact: true }).fill('12')
+  await page.getByLabel(translateOrThrow('zh', 'remote.limitTitle'), { exact: true }).fill('12')
   await page.getByRole('button', { name: '应用', exact: true }).filter({ visible: true }).click()
   expect((await operations(page)).limits).toBe(1)
   await page.getByText('远程连接帮助', { exact: true }).click()
@@ -294,7 +295,7 @@ test('配对失败可重试，过期后不能继续显示旧码', async ({ page 
 test('关闭连接时添加入口给出恢复提示，不签发配对码', async ({ page }) => {
   await page.goto('/?scenario=unavailable')
   await addPhone(page).click()
-  await expect(page.getByText('请先开启“允许手机连接”，再添加手机。')).toBeVisible()
+  await expect(page.getByText(translateOrThrow('zh', 'pair.disabledHelp'), { exact: true })).toBeVisible()
   expect((await operations(page)).grants).toBe(0)
 })
 
