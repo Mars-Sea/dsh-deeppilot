@@ -35,6 +35,23 @@ test('宿主级计划任务：注册带 when 条件的工具，卸载时撤销',
   assert.equal(tools.disposedCount(), 1)
 })
 
+test('DSH 0.2.3-alpha.3+ 宿主级计划任务：优先通过 tools.include 注册，卸载时撤销', async (t) => {
+  const included: unknown[] = []
+  let disposed = 0
+  const service = {
+    register() { throw new Error('should prefer include over legacy register') },
+    include(registry: unknown) {
+      included.push(registry)
+      return () => { disposed += 1 }
+    },
+  }
+  const harness = await bootApply({ services: { tools: service, schedule: hostSchedule } })
+  t.after(() => harness.dispose())
+  assert.equal(included.length, 1)
+  await harness.dispose()
+  assert.equal(disposed, 1)
+})
+
 test('没有 schedule 服务时不注册工具', async (t) => {
   const tools = fakeTools()
   const harness = await bootApply({ services: { tools: tools.service, schedule: undefined } })

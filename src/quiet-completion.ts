@@ -8,13 +8,13 @@
  *
  * 职责划分：
  * - scheduledTurnOf：同步读宿主会话日志，判定当前这一轮是否由计划任务投递驱动。
- *   工具的 `when` 与 `execute` 都在宿主进程内同步调用它，不依赖桥接层异步收到的
- *   事件（实测 `when` 求值时本轮 user/message 尚未落盘，桥接层也还没收到）。
+ *   工具可见性检查与 `execute` 在宿主进程内同步调用它。首次检查时本轮
+ *   user/message 可能尚未落盘，因此直接读取会话日志中的投递事件。
  * - QuietCompletionTracker：计划任务会话的粘性集合，以及每个会话"本轮已请求静默"
  *   的记录；HostBridge 在 user/message 与 turn.end 处调用它。
  * - quietCompletionTool：面向模型的工具定义，由 index.ts 注册到宿主 `ctx.tools`。
  *
- * 只在 Host 挂载计划任务服务时注册。工具的 `when` 限定为计划任务驱动的轮次。
+ * 只在 Host 挂载计划任务服务时注册。计划任务会话保留工具，执行时再次检查当前轮次。
  */
 
 export const QUIET_COMPLETION_TOOL_NAME = 'deeppilot_skip_completion_notice'
@@ -190,8 +190,15 @@ export class QuietCompletionTracker {
 }
 
 /** 宿主 `ctx.tools` 的最小形状；插件不依赖 dsh-tools 包，按其原始定义契约手写。 */
+export interface IncludedToolRegistry {
+  get(name: string, scope?: unknown): unknown
+  getAll(scope?: unknown): readonly { readonly name: string }[]
+}
+
 export interface ToolsServiceLike {
   register(definition: unknown, options?: { when?: (context: { agent?: AgentLike }) => boolean }): () => void
+  /** DSH 0.2.3-alpha.3+：根注册表架构移除了 register(tool, { when })，改为 include 按 scope 查询的源。 */
+  include?(registry: IncludedToolRegistry): () => void
 }
 
 const DESCRIPTION = [
@@ -215,7 +222,7 @@ function normalizeReason(raw: unknown): string {
 export function quietCompletionTool(
   tracker: QuietCompletionTracker,
   log: (message: string) => void = () => {},
-): unknown {
+) {
   return {
     name: QUIET_COMPLETION_TOOL_NAME,
     description: DESCRIPTION,
@@ -260,8 +267,30 @@ export function quietCompletionTool(
 }
 
 /**
- * 注册工具。`when`：粘性集合内的会话直接放行；否则同步判定本轮是否计划任务轮次，
- * 是则加入集合（首轮即可见，`new` 目标每次新建的会话同样可见）。普通会话看不到。
+ * 判断给定 Agent 是否应看到静默工具：粘性集合内的会话直接放行；否则同步判定本轮
+ * 是否计划任务轮次，是则加入集合（首轮即可见，`new` 目标每次新建的会话同样可见）。
+ * 普通会话返回 false。
+ */
+function shouldExposeQuietCompletionTool(
+  agent: AgentLike | undefined,
+  tracker: QuietCompletionTracker,
+  log: (message: string) => void = () => {},
+): boolean {
+  const session = sessionLogOf(agent)
+  if (session === undefined) return false
+  if (tracker.isScheduleSession(session.id)) return true
+  if (!scheduledTurnOf(session).scheduled) return false
+  if (tracker.markScheduleSession(session.id)) {
+    log(`quiet completion: session joined scheduled set session=${session.id}`)
+  }
+  return true
+}
+
+/**
+ * 注册工具。
+ * - DSH 0.2.3-alpha.3+：优先使用 `tools.include(source)`，模型每步前通过 `getAll(agent)`
+ *   按 Agent 作用域过滤，无作用域视图（`scope === undefined`）返回完整工具列表供 restrict/目录识别。
+ * - DSH 0.2.2-rc.x / 0.2.3-alpha.2：回退到 `tools.register(definition, { when })`。
  * 返回宿主给的注销函数。
  */
 export function registerQuietCompletionTool(
@@ -269,14 +298,21 @@ export function registerQuietCompletionTool(
   tracker: QuietCompletionTracker,
   log: (message: string) => void = () => {},
 ): () => void {
-  return tools.register(quietCompletionTool(tracker, log), {
-    when: (context) => {
-      const session = sessionLogOf(context.agent)
-      if (session === undefined) return false
-      if (tracker.isScheduleSession(session.id)) return true
-      if (!scheduledTurnOf(session).scheduled) return false
-      if (tracker.markScheduleSession(session.id)) log(`quiet completion: session joined scheduled set session=${session.id}`)
-      return true
-    },
+  const definition = quietCompletionTool(tracker, log)
+  if (typeof tools.include === 'function') {
+    return tools.include({
+      get(name: string, scope?: unknown): unknown {
+        if (name !== QUIET_COMPLETION_TOOL_NAME) return undefined
+        if (scope === undefined) return definition
+        return shouldExposeQuietCompletionTool(scope as AgentLike, tracker, log) ? definition : undefined
+      },
+      getAll(scope?: unknown): readonly { readonly name: string }[] {
+        if (scope === undefined) return [definition]
+        return shouldExposeQuietCompletionTool(scope as AgentLike, tracker, log) ? [definition] : []
+      },
+    })
+  }
+  return tools.register(definition, {
+    when: (context) => shouldExposeQuietCompletionTool(context.agent, tracker, log),
   })
 }

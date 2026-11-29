@@ -61,9 +61,8 @@ test('interpolate coerces non-string placeholders', () => {
 
 // ---------- t() resolution ----------
 
-test('t() uses the English fallback when no locale context is available', () => {
-  // No ctx → detectLocale returns 'en' (we cannot introspect a host). The
-  // "en" table is the source of truth, so we should get English back.
+test('t() uses the English fallback when no locale context is available', (testContext) => {
+  testContext.mock.getter(navigator, 'languages', () => ['fr-FR'])
   assert.equal(t(undefined, 'nav'), 'DeepPilot')
   assert.equal(t(undefined, 'help.step1').startsWith('Turn on'), true)
 })
@@ -89,9 +88,8 @@ test('t() uses the locale snapshot when a namespace lookup is missing', () => {
   assert.equal(t(ctx as never, 'help.step1').startsWith('先打开'), true)
 })
 
-test('t() substitutes placeholders when a vars object is passed', () => {
-  // The pair.qrHint template uses {kind} — confirm interpolation works
-  // through t() as well.
+test('t() substitutes placeholders when a vars object is passed', (testContext) => {
+  testContext.mock.getter(navigator, 'languages', () => ['en-US'])
   assert.equal(
     t(undefined, 'pair.qrHint', { kind: 'LAN' }),
     'The QR code and the pairing info carry the same LAN address, single-use code, certificate fingerprint (for LAN) and host identity. Switching between LAN and public issues a matching new string immediately; the code expires after 5 minutes.',

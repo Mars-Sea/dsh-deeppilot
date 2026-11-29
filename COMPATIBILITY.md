@@ -1,7 +1,8 @@
 # Compatibility
 
-This branch builds against DSH `0.2.3-alpha.2`. Run the Web profile with
-Node.js 24.9 or newer. The plugin declares
+This branch builds against DSH `0.2.3-alpha.3`. The alpha.3 Web profile requires
+Node.js 24.22.3 or later in the 24.x line, or Node.js 26.13.1 or later in the
+26.x line. The plugin declares
 `>=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0` in `engines.dsh` and its
 DSH peer declarations. This admits the `0.2.2` RC series and the `0.2.3` series
 starting at `alpha.1` in both npm peer resolution and DSH activation.

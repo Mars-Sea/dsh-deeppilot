@@ -9,6 +9,7 @@ import {
   quietCompletionTool,
   registerQuietCompletionTool,
   scheduledTurnOf,
+  type IncludedToolRegistry,
   type SessionLogLike,
 } from '../src/quiet-completion.ts'
 
@@ -96,6 +97,36 @@ test('when：计划任务轮次首轮即放行并加入粘性集合；普通会�
 
   scheduled.push(userPrompt, turnStart(2))
   assert.equal(when({ agent: { session: scheduled } }), true, '粘性：之后的用户轮次仍可见，避免工具反复增减')
+})
+
+test('DSH 0.2.3-alpha.3+ include 源：无作用域列出目录，Agent 作用域仅向计划任务会话暴露', () => {
+  const tracker = new QuietCompletionTracker()
+  const logs: string[] = []
+  let included: IncludedToolRegistry | undefined
+  let registerCalled = false
+  registerQuietCompletionTool({
+    register: () => { registerCalled = true; return () => {} },
+    include: (registry) => { included = registry; return () => {} },
+  }, tracker, (message) => logs.push(message))
+  assert.equal(registerCalled, false, '有 include 的宿主不走已移除 when 的 register')
+  assert.ok(included)
+
+  assert.deepEqual(included.getAll().map((tool) => tool.name), [QUIET_COMPLETION_TOOL_NAME], '无作用域目录可见')
+  assert.equal((included.get(QUIET_COMPLETION_TOOL_NAME) as Tool | undefined)?.name, QUIET_COMPLETION_TOOL_NAME)
+  assert.equal(included.get('other_tool'), undefined)
+
+  const plainAgent = { session: sessionLog('plain', [userPrompt, turnStart(1)]) }
+  assert.deepEqual(included.getAll(plainAgent), [], '普通会话隐藏该工具')
+  assert.equal(included.get(QUIET_COMPLETION_TOOL_NAME, plainAgent), undefined)
+
+  const scheduledLog = sessionLog('sched', [delivery, turnStart(1)])
+  const scheduledAgent = { session: scheduledLog }
+  assert.deepEqual(included.getAll(scheduledAgent).map((tool) => tool.name), [QUIET_COMPLETION_TOOL_NAME])
+  assert.equal((included.get(QUIET_COMPLETION_TOOL_NAME, scheduledAgent) as Tool | undefined)?.name, QUIET_COMPLETION_TOOL_NAME)
+  assert.deepEqual(logs, ['quiet completion: session joined scheduled set session=sched'])
+
+  scheduledLog.push(userPrompt, turnStart(2))
+  assert.deepEqual(included.getAll(scheduledAgent).map((tool) => tool.name), [QUIET_COMPLETION_TOOL_NAME], '粘性保留')
 })
 
 /** 最小 mux 假宿主：只提供 HostBridge 启动与收事件所需的接口。 */

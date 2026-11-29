@@ -52,7 +52,7 @@ package, embedded Funnel helper, generated `lib/`, and bridge protocol.
 - Keep `engines.dsh` and the ten `@deepseek-ai/dsh*` peer ranges in sync at
   `>=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0`. The separate clauses
   admit both prerelease series under npm peer resolution and DSH activation.
-  Pin development DSH packages to the audited `0.2.3-alpha.2` artifacts and
+  Pin development DSH packages to the audited `0.2.3-alpha.3` artifacts and
   check the schema on both RC and Alpha. A bound change needs a compatible
   lockfile, metadata tests, both READMEs, and the release memory. Audit changes
   that move a bound or break runtime behavior within the range. Keep Host

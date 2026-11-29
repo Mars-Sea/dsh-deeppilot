@@ -214,4 +214,11 @@ test('retryActivityText formats llm/retry progress and failure reason within 160
     failure: { code: 'RATE_LIMIT', message: '429 Too Many Requests' },
   })
   assert.equal(text, '正在重试模型请求（2/5）：请求频率超限或并发受限：429 Too Many Requests（RATE_LIMIT）')
+  const badArgs = retryActivityText({
+    retry: 1,
+    maxRetries: 3,
+    mode: 'normal',
+    failure: { code: 'INVALID_TOOL_ARGUMENTS', message: 'unexpected token' },
+  })
+  assert.equal(badArgs, '正在重试模型请求（1/3）：模型返回的工具参数格式无效：unexpected token（INVALID_TOOL_ARGUMENTS）')
 })
