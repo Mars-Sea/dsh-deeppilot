@@ -8,6 +8,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 import { createServer as createHttpServer, type Server as HttpServer } from 'node:http'
 import { createServer as createNetServer, type AddressInfo, type Server as NetServer, type Socket } from 'node:net'
 import { inflateRawSync } from 'node:zlib'
@@ -342,20 +343,38 @@ test('HTTP 往返：上行写入后归还额度，下行按窗口发放、压缩
   }
 })
 
-test('已压缩内容不压缩，小块不压缩', async () => {
-  const random = Buffer.from(Array.from({ length: 8192 }, (_, i) => (i * 2654435761) >>> 24))
-  const tcp = await listen(createNetServer((socket) => {
-    socket.write(Buffer.from('hi'))
-    setTimeout(() => socket.end(random), 10)
-  }))
+test('小块正文不压缩', async () => {
+  const tcp = await listen(createNetServer((socket) => { socket.end('hi') }))
   const h = makeTunnel()
   try {
     await h.tunnel.authorize('a', 's', `http://127.0.0.1:${tcp.port}/`)
     await h.tunnel.open('o', 1, tcp.port)
     await waitFor(() => closedFrame(h, 1) !== undefined, 'eof')
     const frames = h.sent.filter((f) => f.type === 's2c.preview.data')
-    assert.equal(frames[0]!.payload.z, undefined, '2 字节不压缩')
-    assert.ok(h.downstream(1).equals(Buffer.concat([Buffer.from('hi'), random])))
+    // 低于 COMPRESS_MIN_BYTES 的帧走不压缩分支；分几帧下发由 TCP 决定，不在这条断言里。
+    for (const frame of frames) assert.equal(frame.payload.z, undefined, '2 字节不压缩')
+    assert.ok(h.downstream(1).equals(Buffer.from('hi')))
+  } finally {
+    h.tunnel.dispose()
+    await tcp.close()
+  }
+})
+
+test('不可压缩的数据不压缩', async () => {
+  // 必须用真随机字节：可压缩的数据本来就该被压缩，拿它当反例只会在写分片变化时
+  // 忽真忽假——CI 上曾因为「hi」与随机块被合并成一帧而 z=true。
+  const binary = randomBytes(8192)
+  const tcp = await listen(createNetServer((socket) => { socket.end(binary) }))
+  const h = makeTunnel()
+  try {
+    await h.tunnel.authorize('a', 's', `http://127.0.0.1:${tcp.port}/`)
+    await h.tunnel.open('o', 1, tcp.port)
+    await waitFor(() => closedFrame(h, 1) !== undefined, 'eof')
+    const frames = h.sent.filter((f) => f.type === 's2c.preview.data')
+    assert.ok(frames.length > 0)
+    // 压不动（压缩比高于 COMPRESS_MAX_RATIO）时发原文，帧数由 TCP 分片决定。
+    for (const frame of frames) assert.equal(frame.payload.z, undefined, '不可压缩的数据不压缩')
+    assert.ok(h.downstream(1).equals(binary))
   } finally {
     h.tunnel.dispose()
     await tcp.close()
