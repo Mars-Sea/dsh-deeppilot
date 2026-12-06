@@ -110,9 +110,9 @@ export async function runRelayProbe(options: RelayProbeOptions): Promise<RelayTe
 
   // ---- step 2: enrollment ----
   if ((options.manualToken ?? false)) {
-    steps.push({ id: 'enroll', ok: true, message: '已手动配置 relayToken，跳过注册验证' })
+    steps.push({ id: 'enroll', ok: true, message: '已手动配置中继凭证，跳过自动注册' })
   } else if (!options.enrollKey) {
-    steps.push({ id: 'enroll', ok: false, message: '尚无注册密钥：等待分发版 App 首次注册后才能验证注册' })
+    steps.push({ id: 'enroll', ok: false, message: '尚未完成首次注册：请先用手机打开 DeepPilot 并连接此电脑' })
   } else {
     const clientId = options.clientId ?? 'u_' + Math.random().toString(36).slice(2)
     try {
@@ -134,9 +134,9 @@ export async function runRelayProbe(options: RelayProbeOptions): Promise<RelayTe
         options.onEnrolled?.(token)
         steps.push({ id: 'enroll', ok: true, message: '注册成功，已取得推送凭证', latencyMs })
       } else if (status === 403) {
-        steps.push({ id: 'enroll', ok: false, message: '注册被拒：注册密钥不匹配（检查 App 内 DSPushEnrollKey 与服务器 RELAY_ENROLL_KEY）', latencyMs })
+        steps.push({ id: 'enroll', ok: false, message: '自动注册被拒绝，请确认手机 App 与插件均为最新版本', latencyMs })
       } else if (status === 429) {
-        steps.push({ id: 'enroll', ok: false, message: '尝试过于频繁，稍后再试', latencyMs })
+        steps.push({ id: 'enroll', ok: false, message: '尝试过于频繁，请稍后再试', latencyMs })
       } else {
         steps.push({ id: 'enroll', ok: false, message: `注册失败（HTTP ${status}）`, latencyMs })
       }

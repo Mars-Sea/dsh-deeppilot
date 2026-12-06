@@ -581,3 +581,94 @@ test('image read-back sends the complete verified Host reference', async () => {
     bridge.dispose()
   }
 })
+
+test('alpha.4 reads the model catalog from the models controller', async () => {
+  const catalog = {
+    default: { provider: 'openai', model: 'gpt-5' },
+    routableProviders: ['openai'],
+    groups: [{ id: 'openai', name: 'OpenAI', models: [{ id: 'gpt-5', name: 'GPT-5' }] }],
+    failures: [],
+  }
+  let catalogReads = 0
+  // alpha.4 removed SessionController.modelCatalog(), so the fake is a host
+  // whose only catalog source is the models Remote owner on the context.
+  const sessionController = {
+    list: async () => ({ items: [{ sessionId: 'session-1', updatedAt: 1 }] }),
+  }
+  const ctx = {
+    get: (key: string) => key === 'sessionController' ? sessionController
+      : key === 'modelController' ? { catalog: async () => { catalogReads++; return catalog } }
+      : undefined,
+  }
+  const proxy = new DshApiProxy(ctx as never)
+
+  const response = await proxy.sessions.models!({ payload: { sessionId: 'session-1' } })
+
+  assert.equal(catalogReads, 1)
+  assert.deepEqual(response, {
+    result: {
+      ok: true,
+      value: {
+        current: { provider: 'openai', model: 'gpt-5' },
+        routable: true,
+        groups: catalog.groups,
+        failures: [],
+      },
+    },
+  })
+})
+
+test('hosts below alpha.4 keep reading session.modelCatalog', async () => {
+  const catalog = { default: { provider: 'anthropic', model: 'claude' }, groups: [], failures: [] }
+  let legacyReads = 0
+  const sessionController = {
+    list: async () => ({ items: [] }),
+    modelCatalog: async () => { legacyReads++; return catalog },
+  }
+  const proxy = new DshApiProxy({ get: (key: string) => key === 'sessionController' ? sessionController : undefined } as never)
+
+  const response = await proxy.sessions.models!({ payload: { sessionId: 'session-1' } })
+
+  assert.equal(legacyReads, 1)
+  assert.deepEqual(response, {
+    result: {
+      ok: true,
+      value: { current: { provider: 'anthropic', model: 'claude' }, routable: true, groups: [], failures: [] },
+    },
+  })
+})
+
+test('the catalog source is resolved per call, so a late models controller wins', async () => {
+  const legacy = { default: { provider: 'legacy', model: 'old' }, groups: [], failures: [] }
+  const current = { default: { provider: 'current', model: 'new' }, groups: [], failures: [] }
+  let modelController: { catalog: () => Promise<unknown> } | undefined
+  const sessionController = {
+    list: async () => ({ items: [] }),
+    modelCatalog: async () => legacy,
+  }
+  const ctx = {
+    get: (key: string) => key === 'sessionController' ? sessionController
+      : key === 'modelController' ? modelController
+      : undefined,
+  }
+  const proxy = new DshApiProxy(ctx as never)
+
+  const before = await proxy.sessions.models!({ payload: { sessionId: 'session-1' } })
+  assert.equal(before.result?.ok, true)
+  assert.deepEqual((before.result as { ok: true; value: { current: unknown } }).value.current, { provider: 'legacy', model: 'old' })
+
+  modelController = { catalog: async () => current }
+  const after = await proxy.sessions.models!({ payload: { sessionId: 'session-1' } })
+  assert.equal(after.result?.ok, true)
+  assert.deepEqual((after.result as { ok: true; value: { current: unknown } }).value.current, { provider: 'current', model: 'new' })
+})
+
+test('a Host with neither catalog source reports a coded failure', async () => {
+  const proxy = new DshApiProxy({ get: (key: string) => key === 'sessionController' ? { list: async () => ({ items: [] }) } : undefined } as never)
+
+  const response = await proxy.sessions.models!({ payload: { sessionId: 'session-1' } })
+
+  assert.deepEqual(response, {
+    result: { ok: false, error: { code: 'internal', message: 'the Host exposes no model catalog' } },
+  })
+})

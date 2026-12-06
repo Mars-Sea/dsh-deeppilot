@@ -52,7 +52,7 @@ export const pluginUpdateRows: readonly WireFrameRow[] = [
     validate: payloadObject,
     handle: async (ctx) => {
       const updater = updaters.get(ctx.bridge)
-      if (!updater) return ctx.fail('E_UNSUPPORTED', '当前宿主不支持插件自更新')
+      if (!updater) return ctx.fail('E_UNSUPPORTED', '当前 DSH 版本不支持在线更新插件')
       if (!ctx.deviceId) return ctx.fail('E_FORBIDDEN', '请先完成设备认证')
       observe(ctx, updater, ctx.deviceId)
       const status = await updater.check(ctx.deviceId)
@@ -71,7 +71,7 @@ export const pluginUpdateRows: readonly WireFrameRow[] = [
     },
     handle: async (ctx, payload) => {
       const updater = updaters.get(ctx.bridge)
-      if (!updater) return ctx.fail('E_UNSUPPORTED', '当前宿主不支持插件自更新')
+      if (!updater) return ctx.fail('E_UNSUPPORTED', '当前 DSH 版本不支持在线更新插件')
       if (!ctx.deviceId) return ctx.fail('E_FORBIDDEN', '请先完成设备认证')
       // 只有受理成功的活动请求才建立观察；监听生命周期归连接，拒绝和历史重放均不注销它。
       try {

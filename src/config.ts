@@ -85,7 +85,7 @@ export const Config = z.object({
   historyBufferMax: z.natural().min(100).default(2000),
   diagnostics: z.object({
     debug: z.boolean().default(false)
-      .description('打印握手、推送等诊断日志；不会打印配对令牌、APNs token 或消息内容'),
+      .description('在终端输出详细诊断日志（不含配对码、推送凭证和消息内容）'),
   }).default({
     debug: false,
   }).volatile(),
@@ -96,7 +96,7 @@ export const Config = z.object({
       .min(MIN_LOCAL_PORT)
       .max(MAX_LOCAL_PORT)
       .default(DEFAULT_LOCAL_PORT)
-      .description('DeepPilot 局域网独立端口（仅 TLS；默认 3098，修改后本地连接会短暂重连）'),
+      .description('局域网加密连接端口（默认 3098，修改后会短暂重连）'),
   }).default({
     enabled: true,
     port: DEFAULT_LOCAL_PORT,
@@ -106,9 +106,9 @@ export const Config = z.object({
   }).default({ browse: false }).volatile(),
   preview: z.object({
     enabled: z.boolean().default(true)
-      .description('允许手机预览本机网页：只限会话消息里出现过的本机地址'),
+      .description('允许手机预览会话中出现的本机网页'),
     hostWeb: z.boolean().default(false)
-      .description('允许手机打开电脑端网页：手机获得与本机浏览器相同的完全权限，需同时开启本机网页预览'),
+      .description('允许手机打开 DSH 电脑端网页（含完整权限，需先开启本机网页预览）'),
   }).default({
     enabled: true,
     hostWeb: false,
@@ -124,7 +124,7 @@ export const Config = z.object({
       .min(1)
       .max(MAX_FUNNEL_CONNECTIONS_PER_SOURCE)
       .default(DEFAULT_FUNNEL_CONNECTIONS_PER_SOURCE)
-      .description('Funnel 每个来源允许的并发连接数（1–16，修改后远程连接会短暂重连）'),
+      .description('单个来源允许的远程并发连接数（1–16，修改后会短暂重连）'),
   }).default({
     enabled: false,
     provider: 'tailscale-funnel',

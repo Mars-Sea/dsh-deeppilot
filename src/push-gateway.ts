@@ -308,7 +308,7 @@ export class PushGateway implements PushOutlet {
       return {
         transport: 'none',
         overall: 'not-configured',
-        message: '推送未启用（' + resolved.reason + '）。可先用「测试访问与注册」完成中继注册，或在配置中设置 push.provider',
+        message: '离线推送未启用：请先在手机打开 DeepPilot 并允许通知，或点上方「测试访问与注册」',
         results: [],
       }
     }
@@ -318,13 +318,13 @@ export class PushGateway implements PushOutlet {
       return {
         transport: resolved.value.kind,
         overall: 'no-targets',
-        message: '还没有设备注册离线推送——在手机上打开 DeepPilot 并允许系统通知，等状态变为「已就绪」后再试',
+        message: '暂无支持推送的手机：请打开手机 App 并允许通知后重试',
         results: [],
       }
     }
     const send = await this.senderFor(resolved.value)
     if (!send) {
-      return { transport: resolved.value.kind, overall: 'failed', message: '发送通道不可用（检查 .p8 密钥文件或中继配置）', results: [] }
+      return { transport: resolved.value.kind, overall: 'failed', message: '推送通道不可用，请检查推送配置', results: [] }
     }
     const notification: PushNotification = {
       notificationId: 'test-' + Date.now(),
@@ -365,7 +365,7 @@ export class PushGateway implements PushOutlet {
         url: '',
         overall: 'failed',
         tokenIssued: false,
-        steps: [{ id: 'health', ok: false, message: `当前推送模式不是中继（provider=${configured}）。启用方式二选一：① 零配置——在 ios/project.yml 填写 DSPushEnrollKey（与服务器 RELAY_ENROLL_KEY 一致）并重新安装 App，打开 App 即自动启用；② 手动——将 push.provider 设为 relay 并填入 relayToken` }],
+        steps: [{ id: 'health', ok: false, message: '尚未启用推送中继。请在手机上打开 DeepPilot 并允许通知（将自动启用），或在插件高级配置中手动填写中继信息' }],
       }
     }
     const url = this.relayUrl()
@@ -374,7 +374,7 @@ export class PushGateway implements PushOutlet {
         url,
         overall: 'failed',
         tokenIssued: false,
-        steps: [{ id: 'health', ok: false, message: 'relayUrl 必须是 https 地址：注册请求携带共享密钥，明文 HTTP 会把它暴露给链路上的任何节点' }],
+        steps: [{ id: 'health', ok: false, message: '推送中继地址必须使用 HTTPS' }],
       }
     }
     // 注册步骤需要一个身份：现在铸造，于是一次成功的自测同时就是一次完成的注册。

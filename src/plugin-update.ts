@@ -238,18 +238,18 @@ export class PluginUpdater {
     if (this.state.active || !this.state.healthy) return
     for (const record of this.state.records) {
       if (record.phase === 'restart-required' && record.restartBoot !== this.state.bootId && this.options.currentVersion === (record.restartVersion ?? record.toVersion)) {
-        this.transition(record, record.restartPhase ?? 'done', record.restartPhase === 'rolled-back' ? '重启后已运行旧版本，宿主回滚完成' : '重启后已运行目标版本，更新完成')
+        this.transition(record, record.restartPhase ?? 'done', record.restartPhase === 'rolled-back' ? '已恢复到旧版本' : '重启后已运行目标版本，更新完成')
       } else if (!terminal(record.phase)) {
         if (this.options.currentVersion === record.toVersion) this.transition(record, 'done', '已重新连接到目标版本，更新完成')
-        else this.transition(record, 'failed', '上次更新已中断，结果无法确认；请检查当前版本，原请求不会自动重试')
+        else this.transition(record, 'failed', '上次更新中断，请检查当前版本后再决定是否重试')
       }
     }
   }
 
   async check(deviceId: string): Promise<PluginUpdateStatusPayload> {
     let reason: string | undefined
-    try { this.recover() } catch { reason = '更新日志保存失败，暂时无法确认更新结果' }
-    if (!this.state.healthy) reason = '更新日志无法读取，已停用安装以保护上次更新记录'
+    try { this.recover() } catch { reason = '更新记录保存失败，暂时无法确认更新结果' }
+    if (!this.state.healthy) reason = '无法读取更新记录，为安全起见已暂停安装'
     const finish = (status: PluginUpdateStatusPayload): PluginUpdateStatusPayload => {
       // The host operation can settle while registry reads are in flight. Take
       // the journal snapshot when replying, so a fresh terminal never regresses
@@ -264,9 +264,9 @@ export class PluginUpdater {
     }
     try {
       const listed = await this.listVersions(PACKAGE)
-      if (listed.status !== 'listed') return finish({ ...base, reason: reason ?? '暂时无法读取可更新版本，请稍后重试' })
+      if (listed.status !== 'listed') return finish({ ...base, reason: reason ?? '暂时无法获取可用版本，请稍后重试' })
       const registry = listed.registry ?? (await this.registries()).resolved
-      if (!registry) return finish({ ...base, reason: reason ?? '无法确定软件源，暂时不能核对目标版本协议' })
+      if (!registry) return finish({ ...base, reason: reason ?? '无法验证新版本来源，暂时不可安装' })
       const versions = await Promise.all(listed.versions.slice(0, 10).map(async entry => {
         let protocolVersion: number | undefined
         try { protocolVersion = await readTargetProtocol(registry, entry.version, this.options.fetch) } catch { /* unavailable target stays unselectable */ }
@@ -275,14 +275,14 @@ export class PluginUpdater {
       const latest = versions[0]
       return finish({ ...base, latestVersion: latest?.version ?? null, updateAvailable: versions.length > 0,
         compatible: latest?.compatible ?? false, protocolCompatible: latest?.protocolVersion === PROTOCOL_VERSION, versions,
-        ...(reason ? { reason } : versions.some(entry => entry.protocolVersion === undefined) ? { reason: '部分目标版本缺少可核验的协议声明，暂时不可安装' } : {}) })
+        ...(reason ? { reason } : versions.some(entry => entry.protocolVersion === undefined) ? { reason: '部分版本缺少兼容性信息，暂时不可安装' } : {}) })
     } catch { return finish({ ...base, reason: reason ?? '暂时无法检查更新，请确认网络后重试' }) }
   }
 
   /** The apply frame is the phone's explicit confirmation. check() never mutates packages. */
   async apply(deviceId: string, version: string, clientRequestId: string): Promise<UpdateJournalRecord> {
     if (!validVersion(version) || !validUpdateRequestId(clientRequestId)) throw new PluginUpdateError('E_PROTOCOL', '更新版本或请求标识无效')
-    if (!this.state.healthy) throw new PluginUpdateError('E_INTERNAL', '更新日志无法读取，暂时不能安装')
+    if (!this.state.healthy) throw new PluginUpdateError('E_INTERNAL', '无法读取更新记录，暂时不能安装')
     const previous = this.state.records.find(record => record.clientRequestId === clientRequestId)
     if (previous) {
       if (previous.ownerKey !== ownerKey(deviceId)) throw new PluginUpdateError('E_FORBIDDEN', '更新请求不属于当前设备')
@@ -299,7 +299,7 @@ export class PluginUpdater {
     if (this.state.active) throw new PluginUpdateError('E_BUSY', '已有插件更新正在进行，请稍后检查结果')
     if (this.state.records.length >= 128) throw new PluginUpdateError('E_INTERNAL', '更新记录已满，请在电脑端检查后再更新')
     const record: StoredRecord = { clientRequestId, fromVersion: this.options.currentVersion, toVersion: version,
-      phase: 'preparing', startedAt: Date.now(), message: '目标校验已通过，准备开始安装', ownerKey: ownerKey(deviceId) }
+      phase: 'preparing', startedAt: Date.now(), message: '校验通过，准备开始安装', ownerKey: ownerKey(deviceId) }
     let accept!: (record: UpdateJournalRecord) => void
     let refuse!: (error: unknown) => void
     const accepted = new Promise<UpdateJournalRecord>((resolve_, reject_) => { accept = resolve_; refuse = reject_ })
@@ -312,7 +312,7 @@ export class PluginUpdater {
         this.state.records.push(record)
         try { this.save() } catch {
           this.state.records.splice(this.state.records.indexOf(record), 1)
-          throw new PluginUpdateError('E_INTERNAL', '更新日志保存失败，尚未开始安装')
+          throw new PluginUpdateError('E_INTERNAL', '更新记录保存失败，尚未开始安装')
         }
       } catch (error) {
         if (this.state.active === operation) this.state.active = undefined
@@ -325,7 +325,7 @@ export class PluginUpdater {
       // 先让 wire 发送受理回执，再进入可能卸载本插件的宿主操作；不借用 socket 的生命周期。
       await new Promise<void>(resolve_ => setImmediate(resolve_))
       try { await this.run(record, registry) } catch {
-        try { this.transition(record, 'failed', '更新结果无法确认，请检查当前版本；原请求不会自动重试') } catch { /* 保留最后一个耐久中间态供重连核对。 */ }
+        try { this.transition(record, 'failed', '更新结果无法确认，请检查当前版本后再决定是否重试') } catch { /* 保留最后一个耐久中间态供重连核对。 */ }
       }
     }).finally(() => { if (this.state.active === operation) this.state.active = undefined })
     this.state.active = operation
@@ -339,76 +339,76 @@ export class PluginUpdater {
   private async prepare(record: StoredRecord): Promise<string | null> {
     let listed: Awaited<ReturnType<PluginManagerForUpdate['listVersions']>>
     try { listed = await this.listVersions(PACKAGE) } catch { throw new PluginUpdateError('E_INTERNAL', '无法核对可更新版本，尚未开始安装') }
-    if (listed.status !== 'listed' || listed.installed !== record.fromVersion) throw new PluginUpdateError('E_PROTOCOL', '安装版本已变化或无法读取，请重新检查更新')
+    if (listed.status !== 'listed' || listed.installed !== record.fromVersion) throw new PluginUpdateError('E_PROTOCOL', '当前版本已变化，请重新检查更新')
     const target = listed.versions.find(entry => entry.version === record.toVersion)
-    if (!target?.bundle || target.incompatible !== undefined) throw new PluginUpdateError('E_UNSUPPORTED', '目标版本不存在或不兼容当前宿主，尚未开始安装')
+    if (!target?.bundle || target.incompatible !== undefined) throw new PluginUpdateError('E_UNSUPPORTED', '目标版本不存在或不兼容当前 DSH，尚未开始安装')
     try {
       const sources = updateRegistrySources(listed.registry, await this.registries())
       let integrity: string | undefined
       for (const source of sources) {
         const facts = await readTargetManifestFacts(source, record.toVersion, this.options.fetch ?? fetch)
-        if (facts.protocolVersion !== PROTOCOL_VERSION) throw new PluginUpdateError('E_UNSUPPORTED', '候选软件源的目标协议不兼容或缺少声明，尚未开始安装')
-        if (!facts.integrity) throw new PluginUpdateError('E_UNSUPPORTED', '候选软件源缺少有效的强完整性摘要，尚未开始安装')
-        if (integrity !== undefined && facts.integrity !== integrity) throw new PluginUpdateError('E_UNSUPPORTED', '候选软件源的目标包完整性摘要不一致，尚未开始安装')
+        if (facts.protocolVersion !== PROTOCOL_VERSION) throw new PluginUpdateError('E_UNSUPPORTED', '新版本与当前协议不兼容，已取消安装')
+        if (!facts.integrity) throw new PluginUpdateError('E_UNSUPPORTED', '无法验证新版本完整性，已取消安装')
+        if (integrity !== undefined && facts.integrity !== integrity) throw new PluginUpdateError('E_UNSUPPORTED', '新版本完整性校验不一致，已取消安装')
         integrity = facts.integrity
       }
       // 宿主的查询和安装阶段会重新计算计划；预检中配置变动时不能继续使用旧候选集合。
       const current = updateRegistrySources(listed.registry, await this.registries())
-      if (JSON.stringify(current) !== JSON.stringify(sources)) throw new PluginUpdateError('E_BUSY', '软件源配置已变化，请重新检查更新')
+      if (JSON.stringify(current) !== JSON.stringify(sources)) throw new PluginUpdateError('E_BUSY', '更新源配置已变化，请重新检查更新')
     } catch (error) {
       if (error instanceof PluginUpdateError) throw error
-      throw new PluginUpdateError('E_INTERNAL', '无法核验全部候选软件源的目标协议与完整性，尚未开始安装')
+      throw new PluginUpdateError('E_INTERNAL', '无法验证新版本来源或完整性，已取消安装')
     }
     return listed.registry
   }
 
   private async run(record: StoredRecord, registry: string | null): Promise<void> {
-    this.transition(record, 'installing', '宿主正在安装目标版本，连接可能暂时中断')
+    this.transition(record, 'installing', '正在安装新版本，连接可能短暂中断')
     const outcome = await this.updateBundle(PACKAGE, record.toVersion, { registry, requestId: record.clientRequestId })
     const result = outcome.result
-    if (outcome.from !== record.fromVersion || outcome.to !== record.toVersion) return this.transition(record, 'failed', '宿主返回的更新版本不一致，请检查当前安装')
+    if (outcome.from !== record.fromVersion || outcome.to !== record.toVersion) return this.transition(record, 'failed', '安装的插件版本不一致，请在电脑上检查')
     if (outcome.restore) {
       const restored = outcome.restore
       if (restored.application === 'restart-required') {
         record.restartVersion = record.fromVersion
         record.restartPhase = 'rolled-back'
-        return this.transition(record, 'restart-required', '目标安装失败，旧版已重新安装；请在电脑端重启 DSH 后确认恢复')
+        return this.transition(record, 'restart-required', '更新失败并已恢复旧版，请在电脑上重启 DSH')
       }
       // 宿主可能把回滚整体报成 application:'failed'（例如组合树里另有行激活失败），
       // 但 pnpm 已把旧版本装回。以 listBundles() 的实际安装版本为权威，而不是上报状态：
       // 只有确实回到旧版本才算 rolled-back，避免手机端把已恢复的插件误报成「恢复未完成」。
       if (restored.version === undefined || restored.version === record.fromVersion) {
         const installed = (await this.listBundles()).find(bundle => bundle.name === PACKAGE)
-        if (installed?.version === record.fromVersion) return this.transition(record, 'rolled-back', '目标安装失败，宿主已自动恢复旧版本')
+        if (installed?.version === record.fromVersion) return this.transition(record, 'rolled-back', '更新失败，已自动恢复旧版本')
       }
-      return this.transition(record, 'failed', '目标安装失败，宿主恢复旧版也未完成，请在电脑端检查插件')
+      return this.transition(record, 'failed', '更新失败，请在电脑上检查 DeepPilot 插件状态')
     }
     if (outcome.step !== 'install' || result.application === 'failed' || result.application === 'cancelled' || result.application === 'overridden') {
       return this.transition(record, 'failed', installFailureMessage(result))
     }
-    if (result.version !== undefined && result.version !== record.toVersion) return this.transition(record, 'failed', '实际安装版本与目标不一致，请在电脑端检查')
-    if (result.application === 'restart-required') return this.transition(record, 'restart-required', '目标版本已安装，宿主需要重启；请在电脑端重启 DSH 后重新连接')
-    this.transition(record, 'verifying', '正在核对实际安装版本')
+    if (result.version !== undefined && result.version !== record.toVersion) return this.transition(record, 'failed', '实际安装版本与目标不一致，请在电脑上检查')
+    if (result.application === 'restart-required') return this.transition(record, 'restart-required', '新版本已安装，请在电脑上重启 DSH 后重连')
+    this.transition(record, 'verifying', '正在验证新版本')
     const installed = (await this.listBundles()).find(bundle => bundle.name === PACKAGE)
-    if (installed?.version !== record.toVersion) return this.transition(record, 'failed', '无法确认实际安装版本，请在电脑端检查')
-    if (this.state.runningVersion !== record.toVersion) return this.transition(record, 'restart-required', '目标版本已安装，当前插件尚未重新加载；请在电脑端重启 DSH 后重新连接')
-    this.transition(record, 'done', '目标版本已加载，更新完成')
+    if (installed?.version !== record.toVersion) return this.transition(record, 'failed', '无法确认安装版本，请在电脑上检查')
+    if (this.state.runningVersion !== record.toVersion) return this.transition(record, 'restart-required', '新版本已安装，请在电脑上重启 DSH 后重连')
+    this.transition(record, 'done', '新版本已生效，更新完成')
   }
 }
 
 function installFailureMessage(result: UpdateChangeResult): string {
-  if (result.error?.code === 'incompatible-version' || result.error?.incompatible?.length || result.packageResult?.incompatible?.length) return '目标版本不兼容当前宿主，安装已拒绝（incompatible-version）'
-  if (result.pendingBuilds?.length || result.packageResult?.kind === 'build-blocked') return '安装需要在电脑端明确批准构建脚本，更新未完成（build-blocked）'
+  if (result.error?.code === 'incompatible-version' || result.error?.incompatible?.length || result.packageResult?.incompatible?.length) return '新版本与当前 DSH 不兼容，已取消安装（incompatible-version）'
+  if (result.pendingBuilds?.length || result.packageResult?.kind === 'build-blocked') return '需要在电脑端手动确认安装，更新未完成（build-blocked）'
   const kind = result.packageResult?.kind
   const reasons: Partial<Record<NonNullable<typeof kind>, string>> = {
-    'pnpm-missing': '电脑端缺少包管理器，更新未完成', timeout: '安装等待超时，请检查电脑端后重试',
-    'not-found': '软件源尚未提供目标包，更新未完成', 'no-matching-version': '软件源尚未提供目标版本，更新未完成',
-    network: '安装无法连接软件源，请恢复网络后重新检查', 'disk-full': '电脑端磁盘空间不足，更新未完成',
-    permission: '电脑端没有写入插件的权限，更新未完成', integrity: '目标包完整性校验失败，更新未完成',
+    'pnpm-missing': '电脑端缺少安装工具，更新未完成', timeout: '安装超时，请在电脑端检查后重试',
+    'not-found': '暂未找到该版本，更新未完成', 'no-matching-version': '暂未找到该版本，更新未完成',
+    network: '无法连接更新源，请检查网络后重试', 'disk-full': '电脑磁盘空间不足，更新未完成',
+    permission: '没有安装权限，请在电脑端操作', integrity: '安装包校验失败，请重试',
   }
   if (kind && reasons[kind]) return `${reasons[kind]}（${kind}）`
-  if (result.application === 'cancelled') return '宿主已取消目标版本安装，请检查当前版本'
-  return '宿主未完成目标版本安装，请检查当前版本'
+  if (result.application === 'cancelled') return '安装已取消，请检查当前版本'
+  return '安装未完成，请检查当前版本'
 }
 
 export function supportsPluginUpdate(value: unknown): value is PluginManagerForUpdate {

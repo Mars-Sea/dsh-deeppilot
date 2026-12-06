@@ -34,9 +34,21 @@ import {
 
 type T = (key: string, vars?: Readonly<Record<string, unknown>>) => string
 
-/** 中文结论由调用处提供，原始上游信息统一放入括号，保留排查依据。 */
-const errorDetails = (error: unknown): string =>
-  '（' + (error instanceof Error ? error.message : String(error)) + '）'
+const KNOWN_ERROR_KEYS: Readonly<Record<string, string>> = {
+  'host rejected the settings write': 'error.writeRejected',
+  'settings scope unavailable': 'error.scopeUnavailable',
+  'remote.deeppilot 未注册': 'error.remoteNotRegistered',
+  'local port must be an integer between 1024 and 65535': 'local.portInvalid',
+  'maxConnectionsPerSource must be an integer between 1 and 16': 'remote.limitInvalid',
+}
+
+/** 将已知客户端内部错误译为当前语言，其余保留原始信息放入括号便于排查。 */
+const withErrorDetail = (translator: T | undefined, key: string, error: unknown): string => {
+  const raw = error instanceof Error ? error.message : String(error)
+  const mappedKey = KNOWN_ERROR_KEYS[raw]
+  const detail = mappedKey !== undefined ? t(translator, mappedKey) : raw
+  return t(translator, 'common.withDetail', { text: t(translator, key), detail })
+}
 
 /** 通道标题旁的短状态；完整端点和参数放入对应的连接选项。 */
 const CHANNEL_STATE_KEY: Record<RemotePhaseLabel | LocalPhaseLabel, string> = {
@@ -192,7 +204,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
       setPushTestResult(result)
       setPushTestBusy(false)
     }, (error: unknown) => {
-      setPushTestError(t(props.t, 'push.pushFailed') + errorDetails(error))
+      setPushTestError(withErrorDetail(props.t, 'push.pushFailed', error))
       setPushTestBusy(false)
     })
   }
@@ -210,7 +222,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
       setRelayTestResult(result)
       setRelayTestBusy(false)
     }, (error: unknown) => {
-      setRelayTestError(t(props.t, 'push.relayBad') + errorDetails(error))
+      setRelayTestError(withErrorDetail(props.t, 'push.relayBad', error))
       setRelayTestBusy(false)
     })
   }
@@ -255,7 +267,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
     const reportState = props.useDeepPilotReport((s: PageState) => s)
     hooks.report = reportState.report
     if (reportState.status === 'error' && reportState.message) {
-      diag.push(t(props.t, 'diag.reportFailed') + errorDetails(reportState.message))
+      diag.push(withErrorDetail(props.t, 'diag.reportFailed', reportState.message))
       failed = true
     }
     const enabledState = props.useDeepPilotEnabled((s) => s)
@@ -307,7 +319,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
   try {
     readHooks()
   } catch (error) {
-    diag.push(t(props.t, 'diag.renderError') + errorDetails(error))
+    diag.push(withErrorDetail(props.t, 'diag.renderError', error))
     failed = true
   }
   const report = hooks.report
@@ -346,7 +358,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
     }, (error: unknown) => {
       dispatchLocalPortDraft({
         type: 'failed',
-        message: t(props.t, 'local.portFailed') + errorDetails(error),
+        message: withErrorDetail(props.t, 'local.portFailed', error),
       })
     })
   }
@@ -362,7 +374,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
     }, (error: unknown) => {
       dispatchRemoteLimitDraft({
         type: 'failed',
-        message: t(props.t, 'remote.limitFailed') + errorDetails(error),
+        message: withErrorDetail(props.t, 'remote.limitFailed', error),
       })
     })
   }
@@ -411,7 +423,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
         dispatchPairingPanel({
           type: 'failed',
           requestId,
-          message: t(props.t, 'pair.qrFailed') + errorDetails(error),
+          message: withErrorDetail(props.t, 'pair.qrFailed', error),
         })
       })
   }
@@ -431,7 +443,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
     }, (error: unknown) => {
       dispatchPairingPanel({
         type: 'notice',
-        message: t(props.t, 'pair.infoCopyFailed') + errorDetails(error),
+        message: withErrorDetail(props.t, 'pair.infoCopyFailed', error),
       })
     })
   }
@@ -470,7 +482,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
     void props.revokeDevice!(deviceId).then(() => {
       setDeviceMessage(t(props.t, 'devices.revoked'))
     }, (error: unknown) => {
-      setDeviceMessage(t(props.t, 'devices.revokeFailed') + errorDetails(error))
+      setDeviceMessage(withErrorDetail(props.t, 'devices.revokeFailed', error))
     }).finally(() => {
       setDeviceBusy(null)
       })
@@ -506,7 +518,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
       setEditingDeviceId(null)
       setDeviceNameDraft('')
     }, (error: unknown) => {
-      setDeviceMessage(t(props.t, 'devices.renameFailed') + errorDetails(error))
+      setDeviceMessage(withErrorDetail(props.t, 'devices.renameFailed', error))
     }).finally(() => {
       setDeviceBusy(null)
       })
@@ -645,7 +657,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
         'connection-closed': 'diagnostics.kind.closed', 'connection-error': 'diagnostics.kind.error',
         identity: 'diagnostics.kind.identity', storage: 'diagnostics.kind.storage',
       } as Record<string, string>)[failure.kind] ?? 'diagnostics.kind.unknown'),
-      reason: '（' + failure.kind + ' / ' + failure.reason + '）',
+      reason: t(props.t, 'diagnostics.reason', { kind: failure.kind, reason: failure.reason }),
     })
     const extras: string[] = []
     if (failure.attemptId !== undefined) extras.push(t(props.t, 'diagnostics.attempt', { id: failure.attemptId }))
@@ -689,7 +701,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
       setDiagnosticsCopy({ message: t(props.t, 'diagnostics.copied'), failed: false })
     }, (error: unknown) => {
       setDiagnosticsCopy({
-        message: t(props.t, 'diagnostics.copyFailed') + errorDetails(error),
+        message: withErrorDetail(props.t, 'diagnostics.copyFailed', error),
         failed: true,
       })
     })
@@ -1199,9 +1211,11 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
                   relayTestResult.overall === 'ok' ? t(props.t, 'push.relayOk') : t(props.t, 'push.relayBad')),
               ),
               relayTestResult.steps.map((step: any, index: number) =>
-                resultRow(step.ok, (step.id === 'health' ? t(props.t, 'push.relayStep.health') : t(props.t, 'push.relayStep.enroll'))
-                  + (step.latencyMs !== undefined ? ` (${String(step.latencyMs)}ms)` : '')
-                  + '（' + step.message + '）', String(index))),
+                resultRow(step.ok, t(props.t, 'push.stepRow', {
+                  step: step.id === 'health' ? t(props.t, 'push.relayStep.health') : t(props.t, 'push.relayStep.enroll'),
+                  latency: step.latencyMs !== undefined ? ` (${String(step.latencyMs)}ms)` : '',
+                  message: step.message,
+                }), String(index))),
             ),
         pushTestError ? h('p', { className: 'pbb-diag pbb-diagBad', role: 'alert' }, pushTestError) : null,
         pushTestResult === null
@@ -1213,11 +1227,16 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
                     : pushTestResult.overall === 'failed' ? t(props.t, 'push.pushFailed')
                       : pushTestResult.overall === 'no-targets' ? t(props.t, 'push.pushNoTargets') : t(props.t, 'push.pushNotEnabled'))),
               pushTestResult.message ? h('p', { className: 'pbb-diag' }, t(props.t, 'push.resultDetail', { message: pushTestResult.message })) : null,
-              pushTestResult.results.map((r: any, index: number) =>
-                resultRow(r.outcome === 'sent', r.name + '（'
-                  + t(props.t, r.environment === 'production' ? 'push.environment.production' : r.environment === 'development' ? 'push.environment.development' : 'push.environment.other', { environment: r.environment }) + '） · '
-                  + t(props.t, r.outcome === 'sent' ? 'push.outcome.sent' : r.outcome === 'invalid-token' ? 'push.outcome.invalid' : r.outcome === 'failed' ? 'push.outcome.failed' : 'push.outcome.other', { outcome: r.outcome }) + (r.reason ? '（' + r.reason + '）' : '')
-                  + (r.tokenFingerprint ? ' token:' + r.tokenFingerprint + '…' : ''), String(index))),
+              pushTestResult.results.map((r: any, index: number) => {
+                const outcomeText = t(props.t, r.outcome === 'sent' ? 'push.outcome.sent' : r.outcome === 'invalid-token' ? 'push.outcome.invalid' : r.outcome === 'failed' ? 'push.outcome.failed' : 'push.outcome.other', { outcome: r.outcome })
+                return resultRow(r.outcome === 'sent', t(props.t, 'push.deviceRow', {
+                  name: r.name,
+                  env: t(props.t, r.environment === 'production' ? 'push.environment.production' : r.environment === 'development' ? 'push.environment.development' : 'push.environment.other', { environment: r.environment }),
+                  outcome: r.reason ? t(props.t, 'common.withDetail', { text: outcomeText, detail: r.reason }) : outcomeText,
+                  reason: '',
+                  token: r.tokenFingerprint ? ' token:' + r.tokenFingerprint + '…' : '',
+                }), String(index))
+              }),
             ),
         diagnosticsSection,
       ), 'pbb-toolFull'),

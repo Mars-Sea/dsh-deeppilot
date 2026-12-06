@@ -1,8 +1,8 @@
 {
   "snapshot": {
     "protocolVersion": 2,
-    "serverVersion": "0.9.26",
-    "pluginVersion": "0.9.26",
+    "serverVersion": "0.9.27",
+    "pluginVersion": "0.9.27",
     "enabled": true,
     "identityPath": "<dataDir>/devices-v2.json",
     "pairingReady": true,
@@ -56,20 +56,20 @@
       {
         "id": "health",
         "ok": false,
-        "message": "当前推送模式不是中继（provider=none）。启用方式二选一：① 零配置——在 ios/project.yml 填写 DSPushEnrollKey（与服务器 RELAY_ENROLL_KEY 一致）并重新安装 App，打开 App 即自动启用；② 手动——将 push.provider 设为 relay 并填入 relayToken"
+        "message": "尚未启用推送中继。请在手机上打开 DeepPilot 并允许通知（将自动启用），或在插件高级配置中手动填写中继信息"
       }
     ]
   },
   "pushTestDisabled": {
     "transport": "none",
     "overall": "not-configured",
-    "message": "推送未启用（provider disabled）。可先用「测试访问与注册」完成中继注册，或在配置中设置 push.provider",
+    "message": "离线推送未启用：请先在手机打开 DeepPilot 并允许通知，或点上方「测试访问与注册」",
     "results": []
   },
   "pushTestHttpRelay": {
     "transport": "none",
     "overall": "not-configured",
-    "message": "推送未启用（relayUrl must be an https URL）。可先用「测试访问与注册」完成中继注册，或在配置中设置 push.provider",
+    "message": "离线推送未启用：请先在手机打开 DeepPilot 并允许通知，或点上方「测试访问与注册」",
     "results": []
   },
   "relayTestHttpRelay": {
@@ -80,7 +80,7 @@
       {
         "id": "health",
         "ok": false,
-        "message": "relayUrl 必须是 https 地址：注册请求携带共享密钥，明文 HTTP 会把它暴露给链路上的任何节点"
+        "message": "推送中继地址必须使用 HTTPS"
       }
     ]
   },
@@ -91,8 +91,8 @@
   ],
   "snapshotAfterLocalEnabled": {
     "protocolVersion": 2,
-    "serverVersion": "0.9.26",
-    "pluginVersion": "0.9.26",
+    "serverVersion": "0.9.27",
+    "pluginVersion": "0.9.27",
     "enabled": true,
     "identityPath": "<dataDir>/devices-v2.json",
     "pairingReady": true,
@@ -136,8 +136,8 @@
   "idleVolatileUpdateKeepsLocalOnline": true,
   "snapshotAfterRemoteEnabled": {
     "protocolVersion": 2,
-    "serverVersion": "0.9.26",
-    "pluginVersion": "0.9.26",
+    "serverVersion": "0.9.27",
+    "pluginVersion": "0.9.27",
     "enabled": true,
     "identityPath": "<dataDir>/devices-v2.json",
     "pairingReady": true,

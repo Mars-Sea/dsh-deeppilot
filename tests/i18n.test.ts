@@ -70,10 +70,10 @@ test('t() uses the English fallback when no locale context is available', (testC
 test('translateWith calls the locale-aware slot translator directly', () => {
   const zh = (key: string, vars?: Readonly<Record<string, unknown>>) =>
     interpolate(translateOrThrow('zh', key), vars)
-  assert.equal(translateWith(zh, 'help.step1').startsWith('先打开'), true)
+  assert.equal(translateWith(zh, 'help.step1').startsWith('开启'), true)
   assert.equal(
     translateWith(zh, 'pair.qrHint', { kind: '内网' }),
-    '二维码与「配对信息」内容相同：包含内网地址、一次性配对码、证书指纹（内网时）与主机标识。在局域网与公网之间切换会立即生成对应的新配对信息，配对码 5 分钟后失效。',
+    '扫码或复制下方「配对信息」均可配对（当前为内网地址，5 分钟内有效）。切换网络会自动刷新。',
   )
 })
 
@@ -85,14 +85,14 @@ test('t() uses the locale snapshot when a namespace lookup is missing', () => {
       getSnapshot: () => ({ active: 'zh', revision: 1 }),
     },
   }
-  assert.equal(t(ctx as never, 'help.step1').startsWith('先打开'), true)
+  assert.equal(t(ctx as never, 'help.step1').startsWith('开启'), true)
 })
 
 test('t() substitutes placeholders when a vars object is passed', (testContext) => {
   testContext.mock.getter(navigator, 'languages', () => ['en-US'])
   assert.equal(
     t(undefined, 'pair.qrHint', { kind: 'LAN' }),
-    'The QR code and the pairing info carry the same LAN address, single-use code, certificate fingerprint (for LAN) and host identity. Switching between LAN and public issues a matching new string immediately; the code expires after 5 minutes.',
+    'Scan the QR code or copy the pairing info below (LAN route, valid for 5 min). Switching routes refreshes automatically.',
   )
 })
 
@@ -109,7 +109,7 @@ test('t() falls back to the host locale face when one is available', () => {
     },
   }
   // Once the host answers in Chinese, t() should preserve that result.
-  assert.equal(t(ctx as never, 'help.step1').startsWith('先打开'), true)
+  assert.equal(t(ctx as never, 'help.step1').startsWith('开启'), true)
 })
 
 test('t() stays usable when the host locale face throws', () => {
@@ -161,7 +161,7 @@ test('registerLocale forwards the zh+en table to the host', () => {
   assert.ok(table.zh && table.en)
   assert.equal(table.zh.nav, 'DeepPilot')
   assert.equal(table.en.nav, 'DeepPilot')
-  assert.equal(table.zh['help.step1'].startsWith('先打开'), true)
+  assert.equal(table.zh['help.step1'].startsWith('开启'), true)
   assert.equal(table.en['help.step1'].startsWith('Turn on'), true)
   dispose()
   assert.equal(disposed, true)

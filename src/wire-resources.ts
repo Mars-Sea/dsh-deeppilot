@@ -64,8 +64,8 @@ export const resourceRows: readonly WireFrameRow[] = types.map(kind => ({
       if (error instanceof ControlRejection) return ctx.fail(error.code, error.message)
       const code = hostFailureOf(error, '').code
       if (code === 'workspace-file/too-large') return ctx.fail('E_PROTOCOL', '文件或文本页过大，请在电脑端查看')
-      if (code === 'workspace-file/not-regular-file' || code === 'workspace-file/not-directory') return ctx.fail('E_UNSUPPORTED', '此项目无法作为普通文件读取')
-      if (code === 'workspace-file/not-text') return ctx.fail('E_UNSUPPORTED', '此文件不是 UTF-8 文本')
+      if (code === 'workspace-file/not-regular-file' || code === 'workspace-file/not-directory') return ctx.fail('E_UNSUPPORTED', '该路径不是普通文件，无法预览')
+      if (code === 'workspace-file/not-text') return ctx.fail('E_UNSUPPORTED', '不支持预览该文件编码，可下载后查看')
       if (code === 'workspace-file/outside-workspace') return ctx.fail('E_FORBIDDEN', '只能读取当前项目内的文件')
       if (code === 'workspace-file/search-failed') return ctx.fail('E_INTERNAL', '文件搜索失败，请稍后重试')
       if (code === 'gateway/bad-request') return ctx.fail('E_PROTOCOL', '文件请求无效')

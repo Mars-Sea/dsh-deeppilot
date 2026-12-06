@@ -56,7 +56,7 @@ test('a key mismatch is reported as a failed enroll step with guidance', async (
   assert.equal(result.overall, 'failed')
   assert.equal(result.steps[0].ok, true)
   assert.equal(result.steps[1].ok, false)
-  assert.match(result.steps[1].message, /密钥不匹配/)
+  assert.match(result.steps[1].message, /自动注册被拒绝/)
   assert.equal(result.tokenIssued, false)
 })
 
@@ -78,14 +78,14 @@ test('manual token skips enrollment; missing key explains why it cannot run', as
     fetchImpl: fetchMock((path) => (path === '/healthz' ? { status: 200, body: { ok: true } } : { status: 500, body: {} })),
   })
   assert.equal(manual.overall, 'ok')
-  assert.equal(manual.steps[1].message.includes('跳过注册验证'), true)
+  assert.equal(manual.steps[1].message.includes('跳过自动注册'), true)
 
   const noKey = await runRelayProbe({
     url: URL_BASE,
     fetchImpl: fetchMock(() => ({ status: 200, body: { ok: true } })),
   })
   assert.equal(noKey.overall, 'failed')
-  assert.match(noKey.steps[1].message, /尚无注册密钥/)
+  assert.match(noKey.steps[1].message, /尚未完成首次注册/)
 })
 
 

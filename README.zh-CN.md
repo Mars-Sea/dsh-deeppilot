@@ -42,7 +42,7 @@
 
 ## 从 npm 安装
 
-当前分支以 DSH `0.2.3-alpha.3` 为构建基线。运行 alpha.3 的 `web` profile 需要
+当前分支以 DSH `0.2.3-alpha.4` 为构建基线。运行 alpha.4 的 `web` profile 需要
 Node.js 24.22.3 以上的 24.x 版本，或 Node.js 26.13.1 以上的 26.x 版本。
 DeepPilot 支持 `0.2.2` 的 RC 系列和自 `alpha.1` 起的 `0.2.3` 系列。
 DSH 每次启动都会检查已安装插件声明的兼容范围。DSH `0.2.3-alpha.1` 的 npm 安装包

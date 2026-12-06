@@ -223,7 +223,7 @@ test('中继自测：非中继模式与 http 地址各有可读理由', async (t
       const result = await h.gateway.relayTest()
       assert.equal(result.overall, 'failed')
       assert.equal(result.url, '')
-      assert.match(result.steps[0]!.message, /当前推送模式不是中继/)
+      assert.match(result.steps[0]!.message, /尚未启用推送中继/)
     } finally { await h.cleanup() }
   })
 
@@ -233,7 +233,7 @@ test('中继自测：非中继模式与 http 地址各有可读理由', async (t
       const result = await h.gateway.relayTest()
       assert.equal(result.overall, 'failed')
       assert.equal(result.url, 'http://insecure.example')
-      assert.match(result.steps[0]!.message, /relayUrl 必须是 https 地址/)
+      assert.match(result.steps[0]!.message, /必须使用 HTTPS/)
     } finally { await h.cleanup() }
   })
 

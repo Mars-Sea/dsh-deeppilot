@@ -276,9 +276,9 @@ const LLM_ERROR_CODE_LABELS: Readonly<Record<string, string>> = {
   MALFORMED_RESPONSE: '模型响应格式异常',
   INVALID_TOOL_ARGUMENTS: '模型返回的工具参数格式无效',
   STREAM_CLOSED: '模型输出流意外中断',
-  NO_ADAPTER: '未找到匹配的模型提供方适配器',
+  NO_ADAPTER: '暂不支持该模型服务商',
   UNKNOWN_MODEL: '未配置该模型',
-  INVALID_CONFIG: '模型或提供方配置无效',
+  INVALID_CONFIG: '模型配置有误，请在电脑端检查',
   PI_AI_ERROR: '模型请求失败',
   TOOL_ACTIVATION_FAILED: '工具激活失败',
   UNKNOWN: '模型请求异常',
@@ -324,7 +324,7 @@ export function turnEndFailureText(data: unknown): string | undefined {
     case 'error':
       return formatLlmFailure(r.error) ?? '本轮运行失败（ERROR）'
     case 'interrupted':
-      return 'DSH 进程在本轮完成前退出，本轮已中止（INTERRUPTED）'
+      return 'DSH 已退出，本轮运行中断（INTERRUPTED）'
     case 'max-tokens':
       return '已达到输出 Token 上限，回答被截断（MAX_TOKENS）'
     case 'blocked':
@@ -333,12 +333,12 @@ export function turnEndFailureText(data: unknown): string | undefined {
       const cause = r.reason as { kind?: unknown; reason?: unknown } | undefined
       if (cause?.kind === 'hook') {
         if (cause.reason === 'deepseek-account/signed-out') {
-          return '任务已因退出登录而停止（ACCOUNT_SIGNED_OUT）'
+          return '账号已退出登录，任务已停止（ACCOUNT_SIGNED_OUT）'
         }
         const hookReason = typeof cause.reason === 'string' ? cause.reason.trim() : ''
         return hookReason
-          ? `任务已被钩子中止：${hookReason}（ABORTED）`
-          : '任务已被钩子中止（ABORTED）'
+          ? `任务已被插件规则中止：${hookReason}（ABORTED）`
+          : '任务已被插件规则中止（ABORTED）'
       }
       return undefined
     }

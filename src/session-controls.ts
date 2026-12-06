@@ -113,7 +113,7 @@ export class DshSessionControls implements SessionControlsApi {
     } catch (error) {
       const code = (error as Row)?.code
       if (typeof code === 'string' && code.startsWith('GOAL_')) {
-        throw new ControlRejection('E_BUSY', '目标状态不允许此操作，请查看最新状态和轮数上限')
+        throw new ControlRejection('E_BUSY', '当前目标状态无法执行此操作，请检查状态或轮数上限')
       }
       throw error // a failure after a write may have happened is UNKNOWN, never auto-redelivered
     }

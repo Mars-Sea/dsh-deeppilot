@@ -67,7 +67,8 @@ interface SessionControllerLike {
   }, signal: AbortSignal): Promise<{ records: readonly unknown[]; hasMore: boolean }>
   create(request: Record<string, unknown>): Promise<{ sessionId: string; agentPreset?: string }>
   fork(request: { sessionId: string; atSeq?: number }): Promise<{ sessionId: string }>
-  modelCatalog(): Promise<unknown>
+  /** Present through DSH 0.2.3-alpha.3; alpha.4 moved the catalog to {@link ModelControllerLike}. */
+  modelCatalog?(): Promise<unknown>
   selectModel(request: Record<string, unknown>): Promise<{ selected: { provider: string; model: string; reasoningEffort?: string } }>
   rename(request: { sessionId: string; title: string }): Promise<{ title: string; seq: number }>
   prompt(request: Record<string, unknown>, signal: AbortSignal): Promise<{ accepted: true }>
@@ -113,6 +114,17 @@ interface HostScheduleControllerLike {
 
 interface DirectoryPickerControllerLike {
   pick(signal: AbortSignal): Promise<string | null>
+}
+
+/**
+ * Host owner of the `models` Remote namespace (DSH 0.2.3-alpha.4+).
+ *
+ * Alpha.4 removed `SessionController.modelCatalog()` and publishes the same
+ * provider-grouped catalog from `ctx.modelController`. Read it through the
+ * context on every call: the controller may mount after the bridge.
+ */
+interface ModelControllerLike {
+  catalog?(): Promise<unknown>
 }
 
 interface DeferredInteraction {
@@ -284,6 +296,18 @@ export class DshApiProxy implements ApiProxyLike {
     } })
   }
 
+  /**
+   * 模型目录按调用时解析：alpha.4 把它从 Session Controller 移到了 models 归属的
+   * `ctx.modelController`，旧宿主只有 `session.modelCatalog`。两种契约都要读，
+   * 且都不能缓存——宿主可能在桥接层之后才挂载对应服务。
+   */
+  private async readModelCatalog(): Promise<unknown> {
+    const controller = this.ctx.get('modelController') as ModelControllerLike | undefined
+    if (typeof controller?.catalog === 'function') return controller.catalog()
+    if (typeof this.session.modelCatalog === 'function') return this.session.modelCatalog()
+    throw new Error('the Host exposes no model catalog')
+  }
+
   /** Resolve lazily: a profile can mount or remount Schedule after the bridge. */
   get schedule(): ApiProxyLike['schedule'] {
     const controller = this.ctx.get('schedule') as HostScheduleControllerLike | undefined
@@ -423,7 +447,7 @@ export class DshApiProxy implements ApiProxyLike {
     create: async (request) => this.call(() => this.session.create(request.payload ?? {})),
     fork: async (request) => this.call(() => this.session.fork(request.payload!)),
     models: async (request) => this.call(async () => projectModels(
-      await this.session.modelCatalog(),
+      await this.readModelCatalog(),
       String(request.payload?.sessionId ?? ''),
       await this.session.list({}, new AbortController().signal),
     )),

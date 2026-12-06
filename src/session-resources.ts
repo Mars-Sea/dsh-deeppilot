@@ -215,14 +215,14 @@ export class DshSessionResources {
   async open(deviceId: string, sessionId: string, ref: RemoteFileRef, signal: AbortSignal, transferId: string = randomUUID()): Promise<RemoteFileManifest> {
     this.sweep()
     if (this.disposed) failure('E_BUSY', '连接已结束')
-    if (this.transfers.has(transferId) || [...this.preparing.values()].some(p => p.transferId === transferId) || this.preparing.has(deviceId) || [...this.transfers.values()].some(t => t.deviceId === deviceId) || this.transfers.size + this.preparing.size >= 2) failure('E_BUSY', '已有文件正在读取，请先关闭预览')
+    if (this.transfers.has(transferId) || [...this.preparing.values()].some(p => p.transferId === transferId) || this.preparing.has(deviceId) || [...this.transfers.values()].some(t => t.deviceId === deviceId) || this.transfers.size + this.preparing.size >= 2) failure('E_BUSY', '请先关闭当前预览的文件再打开')
     const cancel = new AbortController()
     this.preparing.set(deviceId, { sessionId, transferId, cancel })
     const workSignal = AbortSignal.any([signal, cancel.signal, AbortSignal.timeout(120_000)])
     try {
       const { scope, path, workspace } = await this.target(deviceId, sessionId, ref, workSignal)
       const files = this.service('workspaceFiles')!, first = await files.stat(scope, path, workSignal)
-      if (number(first.bytes) && first.bytes > MAX_FILE_BYTES) failure('E_PROTOCOL', '文件超过手机读取上限（32 MiB）')
+      if (number(first.bytes) && first.bytes > MAX_FILE_BYTES) failure('E_PROTOCOL', '文件超过 32 MB，请在电脑上查看')
       const pieces: Buffer[] = []
       let bytes = 0
       for (;;) {
@@ -231,7 +231,7 @@ export class DshSessionResources {
         if (page.version !== first.version || page.offset !== bytes || !(page.data instanceof Uint8Array)) failure('E_BUSY', '文件已变化，请重新打开')
         const part = Buffer.from(page.data.buffer, page.data.byteOffset, page.data.byteLength)
         bytes += part.length
-        if (part.length > FILE_CHUNK_BYTES || bytes > MAX_FILE_BYTES) failure('E_PROTOCOL', '文件超过手机读取上限（32 MiB）')
+        if (part.length > FILE_CHUNK_BYTES || bytes > MAX_FILE_BYTES) failure('E_PROTOCOL', '文件超过 32 MB，请在电脑上查看')
         pieces.push(part)
         if (page.eof === true) break
         if (part.length === 0) failure('E_PROTOCOL', '主机未能完整读取文件')
