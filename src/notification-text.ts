@@ -59,6 +59,9 @@ function stripInline(text: string): string {
     // 自动链接 <https://…> 去尖括号，剩余 HTML 标签直接去掉。
     .replace(/<((?:https?|mailto):[^>\s]+)>/g, '$1')
     .replace(/<\/?[A-Za-z][^>]*>/g, '')
+    // 嵌套写法（如 <scr<script>ipt>）会留下半截标签；通知正文是纯文本，
+    // 再残留的 `<` 一律丢弃，保证横幅里不可能出现 `<script` 一类片段。
+    .replace(/</g, '')
     // 行内代码保留内容（常是文件名、命令名），只去反引号。
     .replace(/(`+)([^`]+?)\1/g, '$2')
     .replace(/(\*\*|__|~~)(?=\S)([\s\S]*?\S)\1/g, '$2')

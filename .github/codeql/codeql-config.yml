@@ -1,0 +1,5 @@
+# CodeQL analyses the sources, not the build output. `lib/` is generated from
+# `src/` by `npm run build`, so scanning it duplicates every finding and also
+# reports bundled third-party code that this repository does not own.
+paths-ignore:
+  - lib/**
