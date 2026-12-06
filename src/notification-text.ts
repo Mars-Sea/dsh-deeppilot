@@ -50,24 +50,37 @@ function plainParagraph(paragraph: string): string {
 }
 
 function stripInline(text: string): string {
-  return text
+  const marked = text
     // 图片：alt 文字在横幅里没有意义。
     .replace(/!\[[^\]]*\]\((?:[^()]|\([^()]*\))*\)/g, '')
     // 行内链接 [文字](地址) 与引用式链接 [文字][id] 只留文字；地址允许一层括号。
     .replace(/\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
     .replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1')
-    // 自动链接 <https://…> 去尖括号，剩余 HTML 标签直接去掉。
+    // 自动链接 <https://…> 去尖括号，保留地址本身。
     .replace(/<((?:https?|mailto):[^>\s]+)>/g, '$1')
-    .replace(/<\/?[A-Za-z][^>]*>/g, '')
-    // 嵌套写法（如 <scr<script>ipt>）会留下半截标签；通知正文是纯文本，
-    // 再残留的 `<` 一律丢弃，保证横幅里不可能出现 `<script` 一类片段。
-    .replace(/</g, '')
+  return stripAngleMarkup(marked)
     // 行内代码保留内容（常是文件名、命令名），只去反引号。
     .replace(/(`+)([^`]+?)\1/g, '$2')
     .replace(/(\*\*|__|~~)(?=\S)([\s\S]*?\S)\1/g, '$2')
     // 单个 * / _ 强调要求两侧是非单词字符，避免误伤 snake_case 与乘号。
     .replace(/(^|[^\w*])\*(?=\S)([^*\n]*?\S)\*(?![\w*])/g, '$1$2')
     .replace(/(^|[^\w])_(?=\S)([^_\n]*?\S)_(?!\w)/g, '$1$2')
+}
+
+/**
+ * 去掉剩余的 HTML 标签。单遍扫描、不回头：每个 `<` 要么随完整标签一起消失，
+ * 要么作为残留直接丢弃——通知正文是纯文本，尖括号没有合法用途，因此结果里
+ * 不可能再留下 `<script` 一类片段。
+ */
+function stripAngleMarkup(text: string): string {
+  let plain = ''
+  for (let index = 0; index < text.length; index++) {
+    const character = text[index]
+    if (character !== '<') { plain += character; continue }
+    const close = text.indexOf('>', index + 1)
+    if (close !== -1 && /^<\/?[A-Za-z]/.test(text.slice(index, close + 1))) index = close
+  }
+  return plain
 }
 
 /** 正文里残留的 %E6%8F%90 这类编码串解码成原字符；解不开（非法 UTF-8）就保持原样。 */
