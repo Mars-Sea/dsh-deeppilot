@@ -1,6 +1,6 @@
-0497b2f65d659e248e13ed25c6f7f06b5774a087a610ea87b72828eb96a9f40f  ./darwin-amd64/dsh-deeppilot-tunnel
-3fae739e7a626fd55cb617cfea840983bfbec9b2a3b6386dc698fc5600896e80  ./darwin-arm64/dsh-deeppilot-tunnel
-fedb238ca989062a526fb3b552f3c5527c6de35fc0172f4d5b9a1f72958d145b  ./linux-amd64/dsh-deeppilot-tunnel
-2d4104b0eff461f2b9411a99e7459727ecadbdc45efcc749981907673f9e2c5a  ./linux-arm64/dsh-deeppilot-tunnel
-9d9ea0965852055198bcf8fc498b9d4bbb315170a8527d6db8c8156e9a7536d0  ./windows-amd64/dsh-deeppilot-tunnel.exe
-2257ea445eaa94c17d1d52ac52d53392da96ef6ee698ba3f13ecef9962e92c38  ./windows-arm64/dsh-deeppilot-tunnel.exe
+e6fefd217e77bda8ff18bff7deed8eea42f44f2b3ad38e5e684c75b4c4feec14  ./darwin-amd64/dsh-deeppilot-tunnel
+a1ba591f97c8cee55a106ff0b88888d0abfe0d2dc13b3d0a162046ee84e58322  ./darwin-arm64/dsh-deeppilot-tunnel
+ee34d83f9561b7cec20ed57b8745f69838de38df95919b4f09ae0f6f62ec967f  ./linux-amd64/dsh-deeppilot-tunnel
+5c698c6816a2e28a9bb70512a1e1c758908a355c787acfec98901d574fc4a593  ./linux-arm64/dsh-deeppilot-tunnel
+e4ecaf2afd8c0936e3519a12d204a9f16aa106e2e33d4c3aec609f8ef9895766  ./windows-amd64/dsh-deeppilot-tunnel.exe
+c31075e907c57fb4efe51be57500133ec03d58fca2e9ca04eb080a3402956a3d  ./windows-arm64/dsh-deeppilot-tunnel.exe

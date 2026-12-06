@@ -175,7 +175,10 @@ The artifact-level audit of `dsh-v0.2.2-alpha.2` (published to the npm registry
   accepts exactly `0.2.2-alpha.2` with no new rejection, while `0.2.2-alpha.1`,
   `0.2.2-alpha.3`, `0.2.2`, `0.2.2-rc.1`, `0.2.1`, and `0.3.0` stay refused.
 - **One install-side prerequisite.** This host's `dsh` package raised
-  `engines.node` to `>= 24.9.0`; the plugin's own `engines.node` stays `>=22`.
+  `engines.node` to `>= 24.9.0`; the plugin's own `engines.node` stayed `>=22`
+  at this audit and was raised to `>=24.9.0` on 2026-12-06 so the declared floor
+  matches the host's and keeps TLS 1.3 hybrid key exchange (see
+  `docs/DSH_RELEASE_MEMORY.md`).
 
 ## 0.2.1-rc.4 audit outcome
 

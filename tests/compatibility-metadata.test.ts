@@ -61,7 +61,6 @@ test('DSH peers declare the same supported versions as the engine', () => {
 })
 
 test('DSH and npm both admit the RC and Alpha series in the published range', () => {
-  assert.equal(packageJson.engines?.node, '>=22')
   for (const range of [packageJson.engines?.dsh, packageJson.peerDependencies?.['@deepseek-ai/dsh']]) {
     assert.equal(range, DSH_RANGE)
     for (const version of DSH_ADMITTED) {
@@ -72,6 +71,17 @@ test('DSH and npm both admit the RC and Alpha series in the published range', ()
       assert.equal(semver.satisfies(version, range, { includePrerelease: true }), false, version)
     }
   }
+})
+
+test('the declared Node floor keeps TLS 1.3 hybrid post-quantum key exchange', () => {
+  // OpenSSL 3.5 made X25519MLKEM768 the first default TLS 1.3 group, and Node
+  // ships that OpenSSL from 22.20 and 24.5 on. The floor is the DSH 0.2.2 host
+  // requirement (`>=24.9.0`), which is above both, so no runtime that can load
+  // the plugin falls back to classical key exchange without saying so.
+  // tests/tls-post-quantum.test.ts asserts the negotiation itself.
+  const floor = '>=24.9.0'
+  assert.equal(packageJson.engines?.node, floor)
+  assert.equal(semver.satisfies(process.version, floor), true, `test runtime ${process.version}`)
 })
 
 test('vendor peer ranges cover the RC and Alpha runtime libraries', () => {
