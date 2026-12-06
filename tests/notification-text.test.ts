@@ -51,6 +51,21 @@ test('autolinks and HTML tags are unwrapped; bad percent runs stay as-is', () =>
   assert.equal(notificationPlainText('路径 docs/%E6%8F%90 与 100%FF', 'all'), '路径 docs/提 与 100%FF')
 })
 
+test('nested and half-closed markup never leaves an angle bracket in the body', () => {
+  // 回归：逐层 replace 只吃掉一层标签，<scr<script>ipt> 会在横幅里留下半截
+  // "<script" 片段。通知正文是纯文本，任何形状的输入都不该带着 '<' 出去。
+  const bodies = [
+    '<scr<script>ipt>alert(1)</scr<script>ipt>',
+    '<<script>>x',
+    '未闭合 < script',
+    '比较 1 < 2 与 a<b',
+    '<<<>>>',
+  ]
+  for (const body of bodies) assert.ok(!notificationPlainText(body, 'all').includes('<'), body)
+  assert.equal(notificationPlainText('<scr<script>ipt>alert(1)</scr<script>ipt>', 'all'), 'ipt>alert(1)ipt>')
+  assert.equal(notificationPlainText('通知 <script>alert(1)</script> 结束', 'all'), '通知 alert(1) 结束')
+})
+
 test('all joins paragraphs into one line', () => {
   assert.equal(notificationPlainText('第一段\n第一段续\n\n第二段', 'all'), '第一段 第一段续 第二段')
 })

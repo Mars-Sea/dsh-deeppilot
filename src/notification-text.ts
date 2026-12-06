@@ -71,16 +71,37 @@ function stripInline(text: string): string {
  * 去掉剩余的 HTML 标签。单遍扫描、不回头：每个 `<` 要么随完整标签一起消失，
  * 要么作为残留直接丢弃——通知正文是纯文本，尖括号没有合法用途，因此结果里
  * 不可能再留下 `<script` 一类片段。
+ *
+ * 只在确认是标签开头时才向后找 `>`，找不到就说明后面再没有 `>`，剩余部分一次
+ * 去掉尖括号即可。这样正文里有多少个 `<` 都不会退化成逐字符重扫的平方开销：
+ * 回复原文在截成 120 字之前就要过这一趟。
  */
 function stripAngleMarkup(text: string): string {
   let plain = ''
-  for (let index = 0; index < text.length; index++) {
-    const character = text[index]
-    if (character !== '<') { plain += character; continue }
+  let index = 0
+  while (index < text.length) {
+    const character = text[index]!
+    if (character !== '<') {
+      plain += character
+      index++
+      continue
+    }
+    const letter = text[index + 1] === '/' ? text[index + 2] : text[index + 1]
+    if (!isAsciiLetter(letter)) {
+      index++
+      continue
+    }
     const close = text.indexOf('>', index + 1)
-    if (close !== -1 && /^<\/?[A-Za-z]/.test(text.slice(index, close + 1))) index = close
+    if (close === -1) return plain + text.slice(index).replaceAll('<', '')
+    index = close + 1
   }
   return plain
+}
+
+function isAsciiLetter(character: string | undefined): boolean {
+  if (character === undefined) return false
+  const code = character.charCodeAt(0)
+  return (code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a)
 }
 
 /** 正文里残留的 %E6%8F%90 这类编码串解码成原字符；解不开（非法 UTF-8）就保持原样。 */
