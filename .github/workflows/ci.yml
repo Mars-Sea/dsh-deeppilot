@@ -15,7 +15,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          # The declared floor from package.json. DSH 0.2.2 requires it, and
+          # it sits above the Node 22.20 / 24.5 lines that ship OpenSSL 3.5 and
+          # its default X25519MLKEM768 group.
+          node-version: 24.9.0
           cache: npm
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
@@ -102,7 +105,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          # The declared floor from package.json. DSH 0.2.2 requires it, and
+          # it sits above the Node 22.20 / 24.5 lines that ship OpenSSL 3.5 and
+          # its default X25519MLKEM768 group.
+          node-version: 24.9.0
           cache: npm
       - run: npm ci
       - run: npm run smoke:helper

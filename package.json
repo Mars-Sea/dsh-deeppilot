@@ -92,7 +92,7 @@
     "preview:settings": "node --import tsx scripts/settings-preview.mts"
   },
   "engines": {
-    "node": ">=22",
+    "node": ">=24.9.0",
     "dsh": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0"
   },
   "publishConfig": {

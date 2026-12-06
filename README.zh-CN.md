@@ -52,6 +52,13 @@ DSH 每次启动都会检查已安装插件声明的兼容范围。DSH `0.2.3-al
 npm 包内置 macOS、Linux 和 Windows 的 amd64/arm64 Funnel helper。macOS 上
 使用 Funnel 需要 **macOS 13 Ventura 或更高版本**。可信局域网模式无需 helper。
 
+两条传输在手机支持时已经协商后量子密钥交换：局域网监听用 TLS 1.3 的混合组
+`X25519MLKEM768`，helper 的 WireGuard 段用 Tailscale 1.106 起的混合 ML-KEM-768
+握手。因此今天被录下的流量在量子计算机出现后仍然不可解，「先截获后解密」这一
+风险已经覆盖。iOS 26 与具备当前 Google Play 系统更新的 Android 12+ 会提供混合组；
+只支持经典 `X25519` 的手机仍可连接。设备身份签名暂时保持 P-256，因为移动端
+keystore 目前还没有硬件级后量子签名密钥。
+
 ```sh
 dsh plugin --profile web add dsh-deeppilot
 dsh web

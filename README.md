@@ -65,6 +65,15 @@ The npm package includes Funnel helpers for macOS, Linux, and Windows on
 amd64/arm64. On macOS, Funnel requires **macOS 13 Ventura or later**.
 Trusted-LAN mode can run without the helper.
 
+Both transports already negotiate post-quantum key exchange when the phone
+supports it: the LAN listener uses TLS 1.3 with the hybrid `X25519MLKEM768`
+group, and the helper's WireGuard hop uses the hybrid ML-KEM-768 handshake
+Tailscale added in 1.106. Traffic recorded today therefore stays unreadable
+after a quantum computer exists. iOS 26 and Android 12+ with current Google Play
+system updates offer the hybrid group; a phone that offers only classical
+`X25519` still connects. Device identity signatures remain P-256, because no
+mobile keystore offers a hardware post-quantum signing key yet.
+
 ```sh
 dsh plugin --profile web add dsh-deeppilot
 dsh web
