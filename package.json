@@ -1,6 +1,6 @@
 {
   "name": "dsh-deeppilot",
-  "version": "0.9.28",
+  "version": "0.10.0-alpha.3",
   "description": "DeepPilot companion plugin for DeepSeek Harness: use DSH from a native iPhone app over an authenticated, direct connection to your own computer.",
   "repository": {
     "type": "git",
@@ -93,7 +93,7 @@
   },
   "engines": {
     "node": ">=24.9.0",
-    "dsh": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0"
+    "dsh": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0"
   },
   "publishConfig": {
     "access": "public"
@@ -105,28 +105,28 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.1.0 || ~4.2.0-alpha.1",
-    "@deepseek-ai/dsh": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0",
-    "@deepseek-ai/dsh-api-gateway": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0",
-    "@deepseek-ai/dsh-api-remotes": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0",
-    "@deepseek-ai/dsh-client-connection": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0",
-    "@deepseek-ai/dsh-client-locale": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0",
-    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0",
-    "@deepseek-ai/dsh-client-ui-slots": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0",
-    "@deepseek-ai/dsh-settings": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0",
-    "@deepseek-ai/dsh-typert-protocol": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0",
-    "@deepseek-ai/dsh-typert-registry": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0",
+    "@deepseek-ai/dsh": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0",
+    "@deepseek-ai/dsh-api-gateway": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0",
+    "@deepseek-ai/dsh-api-remotes": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0",
+    "@deepseek-ai/dsh-client-connection": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0",
+    "@deepseek-ai/dsh-client-locale": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0",
+    "@deepseek-ai/dsh-client-ui-slots": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0",
+    "@deepseek-ai/dsh-settings": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0",
+    "@deepseek-ai/dsh-typert-protocol": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0",
+    "@deepseek-ai/dsh-typert-registry": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0",
     "@deepseek-ai/schemastery": "~3.19.0 || ~3.20.0-alpha.1",
     "react": "^19.2.8"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "4.2.0-alpha.3",
-    "@deepseek-ai/dsh-api-gateway": "0.2.3-alpha.4",
-    "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.4",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.4",
-    "@deepseek-ai/dsh-settings": "0.2.3-alpha.4",
-    "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4",
-    "@deepseek-ai/dsh-typert-registry": "0.2.3-alpha.4",
-    "@deepseek-ai/schemastery": "3.20.0-alpha.3",
+    "@deepseek-ai/cordis": "4.2.0-alpha.4",
+    "@deepseek-ai/dsh-api-gateway": "0.3.0-alpha.1",
+    "@deepseek-ai/dsh-client-connection": "0.3.0-alpha.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-alpha.1",
+    "@deepseek-ai/dsh-settings": "0.3.0-alpha.1",
+    "@deepseek-ai/dsh-typert-protocol": "0.3.0-alpha.1",
+    "@deepseek-ai/dsh-typert-registry": "0.3.0-alpha.1",
+    "@deepseek-ai/schemastery": "3.20.0-alpha.4",
     "@playwright/test": "1.65.1",
     "@types/node": "^26.4.0",
     "@types/qrcode": "1.5.6",

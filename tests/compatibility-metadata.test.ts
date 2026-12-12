@@ -12,11 +12,12 @@ const packageJson = JSON.parse(
   devDependencies?: Record<string, string>
 }
 
-const DSH_BUILD_VERSION = '0.2.3-alpha.4'
-const DSH_RANGE = '>=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0'
+const DSH_BUILD_VERSION = '0.3.0-alpha.1'
+const DSH_RANGE = '>=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0'
 const DSH_ADMITTED = [
   '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2',
-  '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.3', DSH_BUILD_VERSION, '0.2.3-rc.1', '0.2.3',
+  '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4', '0.2.3-rc.1', '0.2.3',
+  DSH_BUILD_VERSION, '0.3.0-rc.1', '0.3.0',
 ]
 const DSH_REFUSED = [
   '0.1.7-rc.2',
@@ -28,8 +29,11 @@ const DSH_REFUSED = [
   '0.2.4-alpha.1',
   '0.2.4',
   '0.3.0-0',
-  '0.3.0-rc.1',
-  '0.3.0',
+  '0.3.0-alpha.0',
+  '0.3.1-alpha.1',
+  '0.3.1',
+  '0.4.0-rc.1',
+  '0.4.0',
   '1.0.0',
 ]
 const DSH_PEERS = [
@@ -86,8 +90,8 @@ test('the declared Node floor keeps TLS 1.3 hybrid post-quantum key exchange', (
 
 test('vendor peer ranges cover the RC and Alpha runtime libraries', () => {
   for (const [name, version, rcVersion] of [
-    ['@deepseek-ai/cordis', '4.2.0-alpha.3', '4.1.0'],
-    ['@deepseek-ai/schemastery', '3.20.0-alpha.3', '3.19.0'],
+    ['@deepseek-ai/cordis', '4.2.0-alpha.4', '4.1.0'],
+    ['@deepseek-ai/schemastery', '3.20.0-alpha.4', '3.19.0'],
   ] as const) {
     assert.equal(packageJson.devDependencies?.[name], version)
     const range = packageJson.peerDependencies?.[name]

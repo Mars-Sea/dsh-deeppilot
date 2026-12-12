@@ -103,3 +103,27 @@ test('migration cache hints never authorize a continuation button', async () => 
   f.services.sessionController.projections = async () => ({ kind: 'migration-required', values: { conversationContinuation: 7 } })
   assert.deepEqual(await f.api.state('s', new AbortController().signal), { sessionId: 's' })
 })
+
+test('continuation prefers getProjections over deprecated snapshot on DSH 0.3.0+ and rejects stopped units', async () => {
+  const f = fixture(), signal = new AbortController().signal
+  let getProjectionsCalls = 0, snapshotCalls = 0
+  f.services.sessionProjections = {
+    getProjections: () => { getProjectionsCalls++; return { values: { conversationContinuation: 7 }, meta: { conversationContinuation: { error: false } } } },
+    snapshot: () => { snapshotCalls++; return { values: { conversationContinuation: 7 } } },
+  }
+  assert.equal(f.api.continuationAvailable, true)
+  await f.api.execute({ sessionId: 's', action: 'continue', endingSeq: 7, clientRequestId: identity() }, signal)
+  assert.equal(getProjectionsCalls, 1)
+  assert.equal(snapshotCalls, 0)
+
+  f.agent.inbox.nextTurn.length = 0
+  f.services.sessionProjections = {
+    getProjections: () => ({ values: { conversationContinuation: 7 }, meta: { conversationContinuation: { error: true } } }),
+  }
+  await assert.rejects(f.api.execute({ sessionId: 's', action: 'continue', endingSeq: 7, clientRequestId: identity() }, signal),
+    (e: any) => e instanceof ControlRejection && e.code === 'E_BUSY')
+
+  // Real DSH TYPERT.model stores SessionProjectionMap as a TypeScript declaration string.
+  f.services.typert = { getPackage: () => ({ model: { services: [{ types: [{ declaration: 'export interface SessionProjectionMap {\n  conversationContinuation: SessionSeq | null;\n}' }] }] } }) }
+  assert.equal(f.api.continuationAvailable, true)
+})

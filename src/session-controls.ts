@@ -36,15 +36,22 @@ export class DshSessionControls implements SessionControlsApi {
   private get projections(): Row | undefined { return this.ctx.get('sessionProjections') as Row | undefined }
   private get goals(): Row | undefined { return this.ctx.get('goals') as Row | undefined }
 
+  private readProjections(session: unknown, keys: readonly string[]): Row | undefined {
+    const projections = this.projections
+    if (typeof projections?.getProjections === 'function') return projections.getProjections(session, keys)
+    if (typeof projections?.snapshot === 'function') return projections.snapshot(session, keys)
+    return undefined
+  }
+
   get continuationAvailable(): boolean {
     if (typeof this.controller?.resolveAgent !== 'function' || typeof this.controller?.projections !== 'function' ||
-        typeof this.projections?.snapshot !== 'function') return false
+        (typeof this.projections?.getProjections !== 'function' && typeof this.projections?.snapshot !== 'function')) return false
     // Public reflection is JSON data. A controller without the authoritative projection must not
     // offer a button. Missing reflection on custom Hosts is a conservative feature downgrade.
     try {
       const typert = this.ctx.get('typert') as Row | undefined
       const model = typert?.getPackage?.('@deepseek-ai/dsh-api-session-controller', 'host')?.model
-      return model !== undefined && JSON.stringify(model).includes('"conversationContinuation"')
+      return model !== undefined && /(?:"conversationContinuation"|\bconversationContinuation\s*[?:])/.test(JSON.stringify(model))
     } catch { return false }
   }
 
@@ -82,8 +89,9 @@ export class DshSessionControls implements SessionControlsApi {
       return agent.runMaintenance(async maintenanceSignal => {
         maintenanceSignal.throwIfAborted()
         signal.throwIfAborted()
-        const ending = this.projections!.snapshot(agent.session, ['conversationContinuation']).values.conversationContinuation
-        if (!seq(ending) || ending !== request.endingSeq || agent.inbox.nextTurn.length > 0 ||
+        const snapshot = this.readProjections(agent.session, ['conversationContinuation'])
+        const ending = snapshot?.values?.conversationContinuation
+        if (snapshot?.meta?.conversationContinuation?.error === true || !seq(ending) || ending !== request.endingSeq || agent.inbox.nextTurn.length > 0 ||
             agent.inbox.nextStep.some(message => message.source?.kind === 'user')) {
           throw new ControlRejection('E_BUSY', '会话状态已变化，请刷新后重试')
         }

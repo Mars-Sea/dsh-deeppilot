@@ -53,12 +53,13 @@ Host on your own computer and does not replace or modify the DSH Web UI.
 
 ## Install from npm
 
-This branch builds against DSH `0.2.3-alpha.4`. The alpha.4 Web profile
+This branch builds against DSH `0.3.0-alpha.1`. The `0.3.0-alpha.1` Web profile
 requires Node.js 24.22.3 or later in the 24.x line, or Node.js 26.13.1 or later
-in the 26.x line. DeepPilot supports the `0.2.2` RC series and the `0.2.3`
-series from `alpha.1`. DSH checks the installed plugin's declared range at startup.
-The npm build of DSH `0.2.3-alpha.1` needs an upstream dependency fix to start.
-The range admits `0.2.3` RCs, which will need runtime verification upon release.
+in the 26.x line. DeepPilot supports the `0.2.2` RC series, the `0.2.3` series
+from `alpha.1`, and the `0.3.0` series from `alpha.1`. DSH checks the installed
+plugin's declared range at startup. The npm build of DSH `0.2.3-alpha.1` needs
+an upstream dependency fix to start. The range admits `0.2.3` and `0.3.0` RCs,
+which will need runtime verification upon release.
 See [Compatibility](./COMPATIBILITY.md) for the range and verification record.
 
 The npm package includes Funnel helpers for macOS, Linux, and Windows on

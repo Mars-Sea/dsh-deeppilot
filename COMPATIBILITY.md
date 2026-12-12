@@ -1,21 +1,21 @@
 # Compatibility
 
-This branch builds against DSH `0.2.3-alpha.4`. The alpha.4 Web profile requires
+This branch builds against DSH `0.3.0-alpha.1`. The `0.3.0-alpha.1` Web profile requires
 Node.js 24.22.3 or later in the 24.x line, or Node.js 26.13.1 or later in the
 26.x line. The plugin declares
-`>=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0` in `engines.dsh` and its
-DSH peer declarations. This admits the `0.2.2` RC series and the `0.2.3` series
-starting at `alpha.1` in both npm peer resolution and DSH activation.
+`>=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0`
+in `engines.dsh` and its DSH peer declarations. This admits the `0.2.2` RC series,
+the `0.2.3` series from `alpha.1`, and the `0.3.0` series from `alpha.1` in both
+npm peer resolution and DSH activation.
 The published npm build of `0.2.3-alpha.1` needs an upstream dependency fix
-to start. `0.2.3` RCs fall within the range and await upstream publication
-for runtime verification. `0.2.3-alpha.4` was audited against this build: it
-admits the declared range, and the one Host break it carries — the model
-catalog leaving the Session Controller — is handled by the adapter below.
+to start. `0.2.3` and `0.3.0` RCs fall within the range and await upstream
+publication for runtime verification. `0.3.0-alpha.1` was audited and smoke-tested
+in an isolated Web profile against this build.
 
 | Component | Contract |
 |---|---|
 | DSH history | `SessionController.page` reads the original event records. The bridge converts the phone's exclusive sequence to the Host's inclusive cutoff. |
-| Model catalog | `ctx.modelController.catalog()` on `0.2.3-alpha.4`; `SessionController.modelCatalog()` on the `0.2.2` RC series and `0.2.3-alpha.1` through `alpha.3`. The adapter resolves the source per call, and `models` is advertised for both. |
+| Model catalog | `ctx.modelController.catalog()` on `0.2.3-alpha.4` and `0.3.0-alpha.1`; `SessionController.modelCatalog()` on the `0.2.2` RC series and `0.2.3-alpha.1` through `alpha.3`. The adapter resolves the source per call, and `models` is advertised for both. |
 | DSH interactions | The resident client uses the Node Client exports and `installConnection`. It creates an owner/answer Peer for the Gateway stream and the shared Fetch handler. |
 | Project files | `workspaceFiles.scopeOf` supplies the current root on `0.2.3`. The `0.2.2` RC file service uses the session header and adds search in `rc.2`. Browsing can be turned off in the plugin settings. |
 | Phone bridge | DeepPilot protocol v2 |

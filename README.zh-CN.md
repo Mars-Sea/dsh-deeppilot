@@ -42,11 +42,11 @@
 
 ## 从 npm 安装
 
-当前分支以 DSH `0.2.3-alpha.4` 为构建基线。运行 alpha.4 的 `web` profile 需要
+当前分支以 DSH `0.3.0-alpha.1` 为构建基线。运行 `0.3.0-alpha.1` 的 `web` profile 需要
 Node.js 24.22.3 以上的 24.x 版本，或 Node.js 26.13.1 以上的 26.x 版本。
-DeepPilot 支持 `0.2.2` 的 RC 系列和自 `alpha.1` 起的 `0.2.3` 系列。
+DeepPilot 支持 `0.2.2` 的 RC 系列、自 `alpha.1` 起的 `0.2.3` 系列与自 `alpha.1` 起的 `0.3.0` 系列。
 DSH 每次启动都会检查已安装插件声明的兼容范围。DSH `0.2.3-alpha.1` 的 npm 安装包
-需要修正上游依赖才能启动。兼容声明允许 `0.2.3` 的 RC，待官方发布后验证运行。
+需要修正上游依赖才能启动。兼容声明允许 `0.2.3` 与 `0.3.0` 的 RC，待官方发布后验证运行。
 具体范围和验证记录见 [Compatibility](./COMPATIBILITY.md)。
 
 npm 包内置 macOS、Linux 和 Windows 的 amd64/arm64 Funnel helper。macOS 上
