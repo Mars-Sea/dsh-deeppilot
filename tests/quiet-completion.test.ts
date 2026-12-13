@@ -71,44 +71,36 @@ test('scheduledTurnOf：用户轮次、任务变更提示与用户插话都不�
   assert.equal(scheduledTurnOf(sessionLog('s', [delivery])).scheduled, false)
 })
 
-test('when：计划任务轮次首轮即放行并加入粘性集合；普通会话不放行', () => {
-  const tracker = new QuietCompletionTracker()
-  const logs: string[] = []
-  let when: ((context: { agent?: { session?: unknown } }) => boolean) | undefined
-  let registered: Tool | undefined
-  registerQuietCompletionTool({
-    register: (definition, options) => {
-      registered = definition as Tool
-      when = options?.when
-      return () => {}
-    },
-  }, tracker, (message) => logs.push(message))
-  assert.equal(registered?.name, QUIET_COMPLETION_TOOL_NAME)
-  assert.ok(when)
-
-  assert.equal(when({}), false, '没有会话')
-  const plain = sessionLog('plain', [userPrompt, turnStart(1)])
-  assert.equal(when({ agent: { session: plain } }), false)
-
-  const scheduled = sessionLog('sched', [delivery, turnStart(1)])
-  assert.equal(when({ agent: { session: scheduled } }), true)
-  assert.equal(when({ agent: { session: scheduled } }), true)
-  assert.deepEqual(logs, ['quiet completion: session joined scheduled set session=sched'], '加入集合只记一次')
-
-  scheduled.push(userPrompt, turnStart(2))
-  assert.equal(when({ agent: { session: scheduled } }), true, '粘性：之后的用户轮次仍可见，避免工具反复增减')
-})
-
-test('DSH 0.2.3-alpha.3+ include 源：无作用域列出目录，Agent 作用域仅向计划任务会话暴露', () => {
+test('include 源：计划任务轮次首轮即放行并加入粘性集合；普通会话不放行', () => {
   const tracker = new QuietCompletionTracker()
   const logs: string[] = []
   let included: IncludedToolRegistry | undefined
-  let registerCalled = false
   registerQuietCompletionTool({
-    register: () => { registerCalled = true; return () => {} },
     include: (registry) => { included = registry; return () => {} },
   }, tracker, (message) => logs.push(message))
-  assert.equal(registerCalled, false, '有 include 的宿主不走已移除 when 的 register')
+  assert.equal((included!.get(QUIET_COMPLETION_TOOL_NAME) as Tool | undefined)?.name, QUIET_COMPLETION_TOOL_NAME)
+  const visible = (agent: unknown) => included!.get(QUIET_COMPLETION_TOOL_NAME, agent) !== undefined
+
+  assert.equal(visible({}), false, '没有会话')
+  const plain = sessionLog('plain', [userPrompt, turnStart(1)])
+  assert.equal(visible({ session: plain }), false)
+
+  const scheduled = sessionLog('sched', [delivery, turnStart(1)])
+  assert.equal(visible({ session: scheduled }), true)
+  assert.equal(visible({ session: scheduled }), true)
+  assert.deepEqual(logs, ['quiet completion: session joined scheduled set session=sched'], '加入集合只记一次')
+
+  scheduled.push(userPrompt, turnStart(2))
+  assert.equal(visible({ session: scheduled }), true, '粘性：之后的用户轮次仍可见，避免工具反复增减')
+})
+
+test('include 源：无作用域列出目录，Agent 作用域仅向计划任务会话暴露', () => {
+  const tracker = new QuietCompletionTracker()
+  const logs: string[] = []
+  let included: IncludedToolRegistry | undefined
+  registerQuietCompletionTool({
+    include: (registry) => { included = registry; return () => {} },
+  }, tracker, (message) => logs.push(message))
   assert.ok(included)
 
   assert.deepEqual(included.getAll().map((tool) => tool.name), [QUIET_COMPLETION_TOOL_NAME], '无作用域目录可见')

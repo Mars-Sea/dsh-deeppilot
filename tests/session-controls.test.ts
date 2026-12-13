@@ -22,7 +22,7 @@ function fixture() {
   }
   const services: Record<string, any> = {
     sessionController: { resolveAgent: async () => ({ agent }), projections: async () => ({ kind: 'sequenced', values: { conversationContinuation: 7 } }) },
-    sessionProjections: { snapshot: () => ({ values: { conversationContinuation: 7 } }) },
+    sessionProjections: { getProjections: () => ({ values: { conversationContinuation: 7 } }) },
     typert: { getPackage: () => ({ model: { fields: ['conversationContinuation'] } }) },
     goals: {
       get: () => current,
@@ -104,17 +104,15 @@ test('migration cache hints never authorize a continuation button', async () => 
   assert.deepEqual(await f.api.state('s', new AbortController().signal), { sessionId: 's' })
 })
 
-test('continuation prefers getProjections over deprecated snapshot on DSH 0.3.0+ and rejects stopped units', async () => {
+test('continuation reads getProjections and rejects stopped units', async () => {
   const f = fixture(), signal = new AbortController().signal
-  let getProjectionsCalls = 0, snapshotCalls = 0
+  let getProjectionsCalls = 0
   f.services.sessionProjections = {
     getProjections: () => { getProjectionsCalls++; return { values: { conversationContinuation: 7 }, meta: { conversationContinuation: { error: false } } } },
-    snapshot: () => { snapshotCalls++; return { values: { conversationContinuation: 7 } } },
   }
   assert.equal(f.api.continuationAvailable, true)
   await f.api.execute({ sessionId: 's', action: 'continue', endingSeq: 7, clientRequestId: identity() }, signal)
   assert.equal(getProjectionsCalls, 1)
-  assert.equal(snapshotCalls, 0)
 
   f.agent.inbox.nextTurn.length = 0
   f.services.sessionProjections = {

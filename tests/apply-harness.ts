@@ -150,7 +150,6 @@ export function createFakeControllers(): {
     page: async () => ({ records: [], hasMore: false }),
     create: async () => ({ sessionId: 'fake-session', agentPreset: 'standard' }),
     fork: async () => ({ sessionId: 'fake-fork' }),
-    modelCatalog: async () => ({ default: { provider: 'fake-provider', model: 'fake-model' }, groups: [], failures: [] }),
     selectModel: async () => ({ selected: { provider: 'fake-provider', model: 'fake-model' } }),
     rename: async () => ({ title: 'fake-title', seq: 1 }),
     prompt: async () => ({ accepted: true as const }),
@@ -173,6 +172,10 @@ export function createFakeControllers(): {
       yield { type: 'baseline', value: { items: [], archivedSessionIds: [] } }
       await abortLatch(signal)
     })(),
+  }
+
+  const modelController = {
+    catalog: async () => ({ default: { provider: 'fake-provider', model: 'fake-model' }, groups: [], failures: [] }),
   }
 
   const directoryPickerController = {
@@ -225,6 +228,7 @@ export function createFakeControllers(): {
 
   const services = new Map<string, unknown>([
     ['sessionController', sessionController],
+    ['modelController', modelController],
     ['connection', connection],
     ['typertGateway', typertGateway],
     ['typert', typertGateway],

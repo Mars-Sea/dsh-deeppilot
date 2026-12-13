@@ -70,17 +70,12 @@ export class DshSessionResources {
     const header = live ?? stored?.header
     if (!header || header.origin === 'subagent') failure('E_NOT_FOUND', '项目会话已不存在')
     const files = this.service('workspaceFiles')
-    if (typeof files?.scopeOf === 'function') {
-      const scope = await files.scopeOf(sessionId, signal)
-      signal.throwIfAborted()
-      if (!scope) failure('E_NOT_FOUND', '项目会话已不存在')
-      if (typeof scope.workspaceRoot !== 'string' || !scope.workspaceRoot) failure('E_UNSUPPORTED', '主机未提供项目目录')
-      return { sessionId, workspaceRoot: scope.workspaceRoot }
-    }
-    // The 0.2.2 RC file service has no scopeOf resolver.
-    const workspaceRoot = header.cwd ?? this.service('sandboxPolicy')?.workspaceRoot
-    if (typeof workspaceRoot !== 'string' || !workspaceRoot) failure('E_UNSUPPORTED', '主机未提供项目目录')
-    return { sessionId, workspaceRoot }
+    if (typeof files?.scopeOf !== 'function') failure('E_UNSUPPORTED', '主机未提供项目目录')
+    const scope = await files.scopeOf(sessionId, signal)
+    signal.throwIfAborted()
+    if (!scope) failure('E_NOT_FOUND', '项目会话已不存在')
+    if (typeof scope.workspaceRoot !== 'string' || !scope.workspaceRoot) failure('E_UNSUPPORTED', '主机未提供项目目录')
+    return { sessionId, workspaceRoot: scope.workspaceRoot }
   }
   private async root(scope: Scope, deviceId: string, signal: AbortSignal): Promise<{ rootRef: string; url: string }> {
     const fs = this.service('fs')!

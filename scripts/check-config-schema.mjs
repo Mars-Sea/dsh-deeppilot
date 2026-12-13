@@ -17,9 +17,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const DSH_VERSION = process.argv[2] ?? '0.3.0-alpha.1'
-if (!/^(?:0\.2\.(?:2-rc|3-(?:alpha|rc))|0\.3\.0-(?:alpha|rc))\.\d+$/.test(DSH_VERSION)) {
-  throw new Error(`expected an exact supported DSH RC or Alpha build, got ${DSH_VERSION}`)
+const DSH_VERSION = process.argv[2] ?? '0.3.0-rc.1'
+if (!/^0\.3\.0(?:-(?:alpha|rc)\.\d+)?$/.test(DSH_VERSION)) {
+  throw new Error(`expected an exact DSH 0.3.0 build, got ${DSH_VERSION}`)
 }
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 // The profile must live INSIDE this package tree: the loader resolves the

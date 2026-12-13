@@ -196,9 +196,8 @@ export interface IncludedToolRegistry {
 }
 
 export interface ToolsServiceLike {
-  register(definition: unknown, options?: { when?: (context: { agent?: AgentLike }) => boolean }): () => void
-  /** DSH 0.2.3-alpha.3+：根注册表架构移除了 register(tool, { when })，改为 include 按 scope 查询的源。 */
-  include?(registry: IncludedToolRegistry): () => void
+  /** DSH 0.3.0+：根注册表按 Agent 作用域查询的源。 */
+  include(registry: IncludedToolRegistry): () => void
 }
 
 const DESCRIPTION = [
@@ -288,10 +287,9 @@ function shouldExposeQuietCompletionTool(
 
 /**
  * 注册工具。
- * - DSH 0.2.3-alpha.3+：优先使用 `tools.include(source)`，模型每步前通过 `getAll(agent)`
- *   按 Agent 作用域过滤，无作用域视图（`scope === undefined`）返回完整工具列表供 restrict/目录识别。
- * - DSH 0.2.2-rc.x / 0.2.3-alpha.2：回退到 `tools.register(definition, { when })`。
- * 返回宿主给的注销函数。
+ * DSH 0.3.0+ 使用 `tools.include(source)`：模型每步前通过 `getAll(agent)`
+ * 按 Agent 作用域过滤，无作用域视图（`scope === undefined`）返回完整工具列表
+ * 供 restrict/目录识别。返回宿主给的注销函数。
  */
 export function registerQuietCompletionTool(
   tools: ToolsServiceLike,
@@ -299,20 +297,15 @@ export function registerQuietCompletionTool(
   log: (message: string) => void = () => {},
 ): () => void {
   const definition = quietCompletionTool(tracker, log)
-  if (typeof tools.include === 'function') {
-    return tools.include({
-      get(name: string, scope?: unknown): unknown {
-        if (name !== QUIET_COMPLETION_TOOL_NAME) return undefined
-        if (scope === undefined) return definition
-        return shouldExposeQuietCompletionTool(scope as AgentLike, tracker, log) ? definition : undefined
-      },
-      getAll(scope?: unknown): readonly { readonly name: string }[] {
-        if (scope === undefined) return [definition]
-        return shouldExposeQuietCompletionTool(scope as AgentLike, tracker, log) ? [definition] : []
-      },
-    })
-  }
-  return tools.register(definition, {
-    when: (context) => shouldExposeQuietCompletionTool(context.agent, tracker, log),
+  return tools.include({
+    get(name: string, scope?: unknown): unknown {
+      if (name !== QUIET_COMPLETION_TOOL_NAME) return undefined
+      if (scope === undefined) return definition
+      return shouldExposeQuietCompletionTool(scope as AgentLike, tracker, log) ? definition : undefined
+    },
+    getAll(scope?: unknown): readonly { readonly name: string }[] {
+      if (scope === undefined) return [definition]
+      return shouldExposeQuietCompletionTool(scope as AgentLike, tracker, log) ? [definition] : []
+    },
   })
 }

@@ -20,7 +20,7 @@
 list `{sessionId,rootRef?,path?,hidden?}`；search 另带非空 query（文件名/路径，上限1024字符）。回 `s2c.workspace.files {sessionId,rootRef,rootLabel,path,entries:[{name,path,kind,bytes?}],truncated,incomplete?,query?}`。根路径由 Host 会话决定，rootRef 为绑定设备/会话/规范化根目录及插件进程的不可伪造引用。只能提交根内相对路径；按 Host 文件提供方解析目标后再次核对根内约束。隐藏文件默认关闭，搜索遵守 gitignore，VCS元数据排除。最多500条；Host 没有游标时不能伪造下一页，truncated/incomplete 必须分别展示。
 
 提供当前文件作用域的 Host 会在会话切换工作目录后更新项目根。旧根的 `rootRef` 用于新请求时返回 `E_BUSY`，重新发起不带 `rootRef` 的根目录列表请求可获得当前根。
-Host 只有目录列表接口时（例如 DSH `0.2.2-rc.1`），列表与文件读取照常可用，项目文件搜索返回 `E_UNSUPPORTED`。
+Host 只有目录列表接口、没有搜索接口时，列表与文件读取照常可用，项目文件搜索返回 `E_UNSUPPORTED`。
 
 ### c2s.file.stat
 ### c2s.file.text

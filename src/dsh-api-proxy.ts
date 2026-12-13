@@ -67,8 +67,6 @@ interface SessionControllerLike {
   }, signal: AbortSignal): Promise<{ records: readonly unknown[]; hasMore: boolean }>
   create(request: Record<string, unknown>): Promise<{ sessionId: string; agentPreset?: string }>
   fork(request: { sessionId: string; atSeq?: number }): Promise<{ sessionId: string }>
-  /** Present through DSH 0.2.3-alpha.3; alpha.4 moved the catalog to {@link ModelControllerLike}. */
-  modelCatalog?(): Promise<unknown>
   selectModel(request: Record<string, unknown>): Promise<{ selected: { provider: string; model: string; reasoningEffort?: string } }>
   rename(request: { sessionId: string; title: string }): Promise<{ title: string; seq: number }>
   prompt(request: Record<string, unknown>, signal: AbortSignal): Promise<{ accepted: true }>
@@ -117,11 +115,11 @@ interface DirectoryPickerControllerLike {
 }
 
 /**
- * Host owner of the `models` Remote namespace (DSH 0.2.3-alpha.4+).
+ * Host owner of the `models` Remote namespace (DSH 0.3.0+).
  *
- * Alpha.4 removed `SessionController.modelCatalog()` and publishes the same
- * provider-grouped catalog from `ctx.modelController`. Read it through the
- * context on every call: the controller may mount after the bridge.
+ * The provider-grouped catalog lives on `ctx.modelController`; the Session
+ * Controller no longer exposes `modelCatalog()`. Read it through the context
+ * on every call: the controller may mount after the bridge.
  */
 interface ModelControllerLike {
   catalog?(): Promise<unknown>
@@ -297,14 +295,13 @@ export class DshApiProxy implements ApiProxyLike {
   }
 
   /**
-   * 模型目录按调用时解析：alpha.4 把它从 Session Controller 移到了 models 归属的
-   * `ctx.modelController`，旧宿主只有 `session.modelCatalog`。两种契约都要读，
-   * 且都不能缓存——宿主可能在桥接层之后才挂载对应服务。
+   * 模型目录按调用时解析：DSH 0.3.0 起由 models 归属的 `ctx.modelController`
+   * 提供，Session Controller 不再暴露 `modelCatalog()`。不能缓存——宿主可能
+   * 在桥接层之后才挂载对应服务。
    */
   private async readModelCatalog(): Promise<unknown> {
     const controller = this.ctx.get('modelController') as ModelControllerLike | undefined
     if (typeof controller?.catalog === 'function') return controller.catalog()
-    if (typeof this.session.modelCatalog === 'function') return this.session.modelCatalog()
     throw new Error('the Host exposes no model catalog')
   }
 

@@ -38,14 +38,12 @@ export class DshSessionControls implements SessionControlsApi {
 
   private readProjections(session: unknown, keys: readonly string[]): Row | undefined {
     const projections = this.projections
-    if (typeof projections?.getProjections === 'function') return projections.getProjections(session, keys)
-    if (typeof projections?.snapshot === 'function') return projections.snapshot(session, keys)
-    return undefined
+    return typeof projections?.getProjections === 'function' ? projections.getProjections(session, keys) : undefined
   }
 
   get continuationAvailable(): boolean {
     if (typeof this.controller?.resolveAgent !== 'function' || typeof this.controller?.projections !== 'function' ||
-        (typeof this.projections?.getProjections !== 'function' && typeof this.projections?.snapshot !== 'function')) return false
+        typeof this.projections?.getProjections !== 'function') return false
     // Public reflection is JSON data. A controller without the authoritative projection must not
     // offer a button. Missing reflection on custom Hosts is a conservative feature downgrade.
     try {
