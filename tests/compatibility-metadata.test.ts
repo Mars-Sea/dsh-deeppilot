@@ -12,7 +12,7 @@ const packageJson = JSON.parse(
   devDependencies?: Record<string, string>
 }
 
-const DSH_BUILD_VERSION = '0.3.0-rc.1'
+const DSH_BUILD_VERSION = '0.3.0-rc.2'
 const DSH_RANGE = '>=0.3.0-rc.1 <0.3.1-0'
 const DSH_ADMITTED = ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0']
 const DSH_REFUSED = [

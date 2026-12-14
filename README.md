@@ -53,7 +53,7 @@ Host on your own computer and does not replace or modify the DSH Web UI.
 
 ## Install from npm
 
-This branch builds against DSH `0.3.0-rc.1`. The `0.3.0-rc.1` Web profile
+This branch builds against DSH `0.3.0-rc.2`. The `0.3.0-rc.2` Web profile
 requires Node.js 24.22.3 or later in the 24.x line, or Node.js 26.13.1 or later
 in the 26.x line. DeepPilot supports the DSH `0.3.0` line from `0.3.0-rc.1`
 onward; the `0.2.x` lines are no longer supported. DSH checks the installed

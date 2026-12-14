@@ -4,6 +4,15 @@
 > releases that move a declared bound or break behavior inside the range.
 > Keep activation, Host runtime behavior, and phone protocol checks separate.
 
+## DSH `0.3.0-rc.2` compatibility update (2026-12-14)
+
+- **Release and activation.** `@deepseek-ai/dsh@0.3.0-rc.2` (npm published 2026-12-14T08:54:51Z) falls inside the existing `engines.dsh` and ten DSH peer ranges, so no declaration change was needed. The running `web` profile's linked `dsh-deeppilot@0.10.0` bundle has no error; `include:deeppilot` stays enabled with `fiberPhase: active`. Its `/phone/health` answers `ok: true`, `protocolVersion: 2`, `serverVersion: 0.10.0`, `dataPlane: true`, local listener online on 3098.
+- **Upgrade guide.** Between `0.3.0-rc.1` and `0.3.0-rc.2` the only guide is `v0.3.0-rc.1/cua-bundle-retired`: Computer Use moves from the retired `@deepseek-ai/dsh-cua-bundle` to the built-in `ui-cua` row. `dsh-deeppilot` has no CUA or rewind reference in `src/`, `lib/` or `tests/`, so the migration does not reach it.
+- **Interface diff.** Compared the npm `0.3.0-rc.1` and `0.3.0-rc.2` package trees: 377 of 388 shared `@deepseek-ai` packages changed version, `dsh-cua-bundle` was removed, and no package was added. The non-manifest changes are confined to CUA, the restored deprecated `agent-loop.agents` warning, additive plugin-manager `plugins.item.control` / `pluginNavigation.openItem` API, a session-panel fold fix, and comment/README churn. All ten declared DSH peer packages keep their API; the two directly imported DSH packages (`dsh-typert-protocol`, `dsh-client-ui-primitives`) changed only manifests/README, and vendor `cordis` 4.2.0 / `schemastery` 3.20.0 are unchanged.
+- **Verification on `0.3.0-rc.2`.** All six exact DSH development pins moved from `0.3.0-rc.1` to `0.3.0-rc.2`; `package-lock.json` was regenerated and `npm ci` clean-installed. Unit tests: 800 total, 798 pass, 0 fail, 1 skip, 1 existing auth-replay TODO; `npm run typecheck`, `npm run build` (no `lib/` diff), `npm run check:config-schema -- 0.3.0-rc.2` and `npm run smoke:helper` pass. An isolated rc.2 Web host with a synthetic model passed `smoke-live.mts commands` 29/29.
+- **Boundaries.** The isolated smoke used a synthetic model; no physical phone, APNs, Funnel, real model turn, or browser settings-page render was exercised. The production host was not restarted.
+- **Decision.** Keep `engines.dsh`, the peer ranges, protocol v2, helper and `lib/` as they are. This is a development-pin and audit-record update; no plugin code or runtime migration was needed.
+
 ## DeepPilot `0.10.0` — DSH `0.3.0`-only support floor (2026-12-13)
 
 - **Declarations.** `engines.dsh` and the ten DSH peers narrowed to `>=0.3.0-rc.1 <0.3.1-0`; vendor peers to `~4.2.0` / `~3.20.0`; development pins to `0.3.0-rc.1`, Cordis `4.2.0` and Schemastery `3.20.0`; `package.json`/`package-lock.json` regenerated at `0.10.0`. The gate refuses every `0.2.x` release and every `0.3.0` alpha while admitting `0.3.0-rc.1`, later `0.3.0` RCs and `0.3.0`.

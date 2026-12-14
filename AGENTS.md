@@ -51,7 +51,7 @@ package, embedded Funnel helper, generated `lib/`, and bridge protocol.
   classified separately.
 - Keep `engines.dsh` and the ten `@deepseek-ai/dsh*` peer ranges in sync at
   `>=0.3.0-rc.1 <0.3.1-0`. Only the `0.3.0` line is supported; a `0.2.x` host
-  must be refused. Pin development DSH packages to the audited `0.3.0-rc.1`
+  must be refused. Pin development DSH packages to the audited `0.3.0-rc.2`
   artifacts and check the schema on the supported line. A bound change needs a
   compatible lockfile, metadata tests, both READMEs, and the release memory.
   Audit changes that move a bound or break runtime behavior within the range.

@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const DSH_VERSION = process.argv[2] ?? '0.3.0-rc.1'
+const DSH_VERSION = process.argv[2] ?? '0.3.0-rc.2'
 if (!/^0\.3\.0(?:-(?:alpha|rc)\.\d+)?$/.test(DSH_VERSION)) {
   throw new Error(`expected an exact DSH 0.3.0 build, got ${DSH_VERSION}`)
 }

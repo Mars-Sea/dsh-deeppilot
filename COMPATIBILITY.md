@@ -1,13 +1,14 @@
 # Compatibility
 
-This branch builds against DSH `0.3.0-rc.1`. The `0.3.0-rc.1` Web profile requires
+This branch builds against DSH `0.3.0-rc.2`. The `0.3.0-rc.2` Web profile requires
 Node.js 24.22.3 or later in the 24.x line, or Node.js 26.13.1 or later in the
 26.x line. The plugin declares `>=0.3.0-rc.1 <0.3.1-0` in `engines.dsh` and its
 DSH peer declarations. This admits `0.3.0-rc.1`, later `0.3.0` RCs, and the
 `0.3.0` release in both npm peer resolution and DSH activation; every `0.2.x`
-release and every `0.3.0` alpha is refused. `0.3.0-rc.1` was audited against this
-build: the consumed Host packages are byte-identical to `0.3.0-alpha.1`, and the
-live host serves the phone bridge.
+release and every `0.3.0` alpha is refused. `0.3.0-rc.2` was audited against this
+build: its only upgrade guide is the Computer Use bundle retirement, which does
+not reach this plugin; the declared DSH peer APIs are unchanged, and an
+isolated rc.2 host passes the phone-bridge command smoke.
 
 | Component | Contract |
 |---|---|
