@@ -65,8 +65,6 @@ export interface SettingsPageProps {
   setDeepPilotRemoteEnabled?: (enabled: boolean) => unknown
   setDeepPilotRemoteConnectionLimit?: (limit: number) => Promise<unknown> | unknown
   setDeepPilotDebug?: (enabled: boolean) => unknown
-  setDeepPilotPreview?: (enabled: boolean) => unknown
-  setDeepPilotFileBrowse?: (enabled: boolean) => unknown
   setDeepPilotHostWeb?: (enabled: boolean) => unknown
   /** 绑定的翻译函数；页面所有文案都经它。 */
   t: Translate
@@ -85,7 +83,6 @@ export type SettingsCapability =
   | 'setRemoteEnabled'
   | 'setRemoteLimit'
   | 'setDebug'
-  | 'setPreview'
   | 'setHostWeb'
 
 export interface SettingsPageSurface {
@@ -127,7 +124,6 @@ const DIAG_KEY = {
   setRemoteLimit: 'diag.missingSetRemoteLimit',
   setDebug: 'diag.missingSetDebug',
   previewHook: 'diag.missingPreviewHook',
-  setPreview: 'diag.missingSetPreview',
   setHostWeb: 'diag.missingSetHostWeb',
   settingsUnavailable: 'diag.settingsUnavailable',
 } as const
@@ -144,7 +140,6 @@ const CAPABILITY_BY_PROP: ReadonlyArray<[SettingsCapability, keyof SettingsPageP
   ['setRemoteEnabled', 'setDeepPilotRemoteEnabled'],
   ['setRemoteLimit', 'setDeepPilotRemoteConnectionLimit'],
   ['setDebug', 'setDeepPilotDebug'],
-  ['setPreview', 'setDeepPilotPreview'],
   ['setHostWeb', 'setDeepPilotHostWeb'],
 ]
 
@@ -191,7 +186,6 @@ export function normalizeSettingsPageProps(raw: unknown): SettingsPageSurface {
   if (!isFn(source.setDeepPilotDebug)) diagnostics.push(t(DIAG_KEY.setDebug))
   // 新增项追加在末尾，既有诊断行的顺序保持不变。
   if (!isFn(source.useDeepPilotPreview)) diagnostics.push(t(DIAG_KEY.previewHook))
-  if (!isFn(source.setDeepPilotPreview)) diagnostics.push(t(DIAG_KEY.setPreview))
   if (!isFn(source.setDeepPilotHostWeb)) diagnostics.push(t(DIAG_KEY.setHostWeb))
 
   for (const [capability, prop] of CAPABILITY_BY_PROP) {
@@ -218,8 +212,6 @@ export function normalizeSettingsPageProps(raw: unknown): SettingsPageSurface {
     setDeepPilotRemoteEnabled: isFn(source.setDeepPilotRemoteEnabled) ? (source.setDeepPilotRemoteEnabled as SettingsPageProps['setDeepPilotRemoteEnabled']) : undefined,
     setDeepPilotRemoteConnectionLimit: isFn(source.setDeepPilotRemoteConnectionLimit) ? (source.setDeepPilotRemoteConnectionLimit as SettingsPageProps['setDeepPilotRemoteConnectionLimit']) : undefined,
     setDeepPilotDebug: isFn(source.setDeepPilotDebug) ? (source.setDeepPilotDebug as SettingsPageProps['setDeepPilotDebug']) : undefined,
-    setDeepPilotPreview: isFn(source.setDeepPilotPreview) ? (source.setDeepPilotPreview as SettingsPageProps['setDeepPilotPreview']) : undefined,
-    setDeepPilotFileBrowse: isFn(source.setDeepPilotFileBrowse) ? (source.setDeepPilotFileBrowse as SettingsPageProps['setDeepPilotFileBrowse']) : undefined,
     setDeepPilotHostWeb: isFn(source.setDeepPilotHostWeb) ? (source.setDeepPilotHostWeb as SettingsPageProps['setDeepPilotHostWeb']) : undefined,
   }
 

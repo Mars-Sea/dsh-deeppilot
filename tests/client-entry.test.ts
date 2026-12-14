@@ -27,7 +27,6 @@ interface FormFace {
 
 interface HooksFace {
   hooks: Record<string, { getSnapshot(): unknown }>
-  setDeepPilotFileBrowse(value: boolean): void
   setDeepPilotEnabled(value: boolean): void
   setDeepPilotLocalPort(value: number): Promise<void>
 }
@@ -183,18 +182,19 @@ test('a host without configForms still activates the entry', async () => {
   assert.deepEqual(faceOf(sections).hooks.deepPilotEnabled.getSnapshot(), { status: 'loading', enabled: true })
 })
 
-test('project-file browse defaults off, preserves sibling config and rolls back rejected writes', async () => {
-  for (const accepted of [true, false]) {
-    const { root, sections } = harness()
-    const form = fakeConfigForm({ files: { browse: false, future: 'keep' }, preview: { enabled: false } }, accepted)
-    root.provide('configForms', { get: () => form.face })
-    await loadEntry(root)
-    await settle()
-    const face = faceOf(sections)
-    assert.equal((face.hooks.deepPilotPreview.getSnapshot() as { browse: boolean }).browse, false)
-    face.setDeepPilotFileBrowse(true)
-    await settle()
-    assert.deepEqual(form.writes, [{ field: 'files', value: { browse: true, future: 'keep' } }])
-    assert.equal((face.hooks.deepPilotPreview.getSnapshot() as { browse: boolean }).browse, accepted)
-  }
+test('page no longer writes project-file browse or local preview; the snapshot stays enabled+hostWeb', async () => {
+  const { root, sections } = harness()
+  const form = fakeConfigForm({ files: { browse: true }, preview: { enabled: true, hostWeb: false } }, true)
+  root.provide('configForms', { get: () => form.face })
+  await loadEntry(root)
+  await settle()
+  const face = faceOf(sections)
+  const snapshot = face.hooks.deepPilotPreview!.getSnapshot() as Record<string, unknown>
+  assert.equal(snapshot.enabled, true)
+  assert.equal(snapshot.hostWeb, false)
+  // 浏览项目文件与开关本地预览改由配置默认值决定，页面不再读、也不再写它们。
+  assert.equal('browse' in snapshot, false)
+  assert.equal('setDeepPilotFileBrowse' in (face as unknown as Record<string, unknown>), false)
+  assert.equal('setDeepPilotPreview' in (face as unknown as Record<string, unknown>), false)
+  assert.deepEqual(form.writes, [])
 })

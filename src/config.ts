@@ -102,11 +102,12 @@ export const Config = z.object({
     port: DEFAULT_LOCAL_PORT,
   }).volatile(),
   files: z.object({
-    browse: z.boolean().default(false).description('允许手机只读浏览和下载当前项目文件'),
-  }).default({ browse: false }).volatile(),
+    browse: z.boolean().default(true)
+      .description('允许手机只读浏览和下载当前项目文件（默认开启；设置页不再提供开关，可在配置文件中关闭）'),
+  }).default({ browse: true }).volatile(),
   preview: z.object({
     enabled: z.boolean().default(true)
-      .description('允许手机预览会话中出现的本机网页'),
+      .description('允许手机预览会话中出现的本机网页（默认开启；设置页不再提供开关，可在配置文件中关闭）'),
     hostWeb: z.boolean().default(false)
       .description('允许手机打开 DSH 电脑端网页（含完整权限，需先开启本机网页预览）'),
   }).default({

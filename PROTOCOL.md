@@ -2,7 +2,7 @@
 
 ## 会话资源与只读文件扩展（v2，可选）
 
-`welcome.capabilities.fileDeliverables / turnChanges / workspaceFiles` 分别按 Host 文件、改动快照、目录浏览服务形状探测，缺省 false。旧客户端忽略新能力和资源变化通知，旧 Host 不显示新入口。`files.browse` 在电脑设置默认 false，可热更新；关闭后拒绝新的目录、搜索、项目文件读取及正在进行的项目文件下载。显式成果声明不依赖这个浏览开关。
+`welcome.capabilities.fileDeliverables / turnChanges / workspaceFiles` 分别按 Host 文件、改动快照、目录浏览服务形状探测，缺省 false。旧客户端忽略新能力和资源变化通知，旧 Host 不显示新入口。`files.browse` 在电脑设置默认 true（设置页不再提供开关，可在配置文件中关闭），可热更新；关闭后拒绝新的目录、搜索、项目文件读取及正在进行的项目文件下载。显式成果声明不依赖这个浏览开关。
 
 以下请求均要求 `sessions.read`，Widget 与 preview 连接禁止。每个请求均含 `sessionId`，响应为同 id 的瞬时帧，正文、diff 和文件块不进入重放环、磁盘缓存、通知或 Relay。唯一可重放的 `s2c.session.resources.changed {sessionId,sourceSeq}` 只表示需重新读取元信息，遵守关注集合和读取 scope。
 

@@ -30,11 +30,11 @@ const hostButtonStyle = (button: Locator) => button.evaluate((el) => {
 })
 
 for (const theme of ['light', 'dark']) {
-  test(`${theme}：六个开关直接沿用宿主组件的轨道、滑块和焦点样式`, async ({ page }) => {
+  test(`${theme}：四个开关直接沿用宿主组件的轨道、滑块和焦点样式`, async ({ page }) => {
     await page.goto(`/?theme=${theme}`)
     await page.getByRole('button', { name: /诊断工具/ }).click()
     const switches = page.locator('.pbb-section [role="switch"]')
-    await expect(switches).toHaveCount(6)
+    await expect(switches).toHaveCount(4)
     for (const control of await switches.all()) {
       const checked = await control.getAttribute('aria-checked')
       const reference = page.getByTestId('host-switch-reference').locator(`[aria-checked="${checked}"]`)
@@ -51,13 +51,13 @@ for (const theme of ['light', 'dark']) {
   })
 }
 
-test('六个宿主开关支持鼠标与空格，每次按新状态回写一次；局域网连接常开、没有开关', async ({ page }) => {
+test('四个宿主开关支持鼠标与空格，每次按新状态回写一次；局域网连接常开、没有开关', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: /诊断工具/ }).click()
   const controls = [
     ['允许手机连接', 'enabled', true],
-    ['远程连接', 'remote', true], ['本机网页预览', 'preview', true],
-    ['允许手机浏览项目文件', 'browse', false], ['允许手机打开电脑端网页', 'hostWeb', false], ['调试日志', 'debug', false],
+    ['远程连接', 'remote', true],
+    ['允许手机打开电脑端网页', 'hostWeb', false], ['调试日志', 'debug', false],
   ] as const
   for (const [name, operation, initial] of controls) {
     const control = page.getByRole('switch', { name, exact: true })
@@ -72,37 +72,34 @@ test('六个宿主开关支持鼠标与空格，每次按新状态回写一次�
   await expect(page.getByRole('switch', { name: '局域网连接', exact: true })).toHaveCount(0)
 })
 
-test('电脑端网页开关默认关闭，依附本机预览：预览关闭时置灰且保留已存的值', async ({ page }) => {
+test('电脑端网页是页面上唯一的权限开关：默认关闭，一次点击回写一次', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: /诊断工具/ }).click()
-  const preview = page.getByRole('switch', { name: '本机网页预览', exact: true })
   const hostWeb = page.getByRole('switch', { name: '允许手机打开电脑端网页', exact: true })
   await expect(hostWeb).toHaveAttribute('aria-checked', 'false')
   await expect(hostWeb).toBeEnabled()
   await hostWeb.click()
   await expect(hostWeb).toHaveAttribute('aria-checked', 'true')
-  await preview.click()
-  await expect(hostWeb).toBeDisabled()
-  await expect(hostWeb).toHaveAttribute('aria-checked', 'true')
-  await hostWeb.evaluate((el) => (el as HTMLButtonElement).click())
   expect((await operations(page)).hostWeb).toBe(1)
-  await preview.click()
-  await expect(hostWeb).toBeEnabled()
-  await expect(hostWeb).toHaveAttribute('aria-checked', 'true')
+  // 浏览项目文件与本机网页预览改为默认开启，页面上不再有对应开关。
+  await expect(page.getByRole('switch', { name: '本机网页预览', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('switch', { name: '允许手机浏览项目文件', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '高级', exact: true })).toBeVisible()
+  await expect(page.getByText('默认已开启：浏览项目文件、本机网页预览', { exact: true })).toBeVisible()
 })
 
-test('配置不可用时六个宿主开关禁用，不回写配置', async ({ page }) => {
+test('配置不可用时四个宿主开关禁用，不回写配置', async ({ page }) => {
   await page.goto('/?scenario=config-unavailable')
   await page.getByRole('button', { name: /诊断工具/ }).click()
   const switches = page.locator('.pbb-section [role="switch"]')
-  await expect(switches).toHaveCount(6)
+  await expect(switches).toHaveCount(4)
   for (const control of await switches.all()) {
     await expect(control).toBeDisabled()
     await expect(control).toHaveCSS('opacity', '0.5')
     await control.evaluate((el) => (el as HTMLButtonElement).click())
   }
   const recorded = await operations(page)
-  expect([recorded.enabled, recorded.remote, recorded.preview, recorded.hostWeb, recorded.debug, recorded.browse]).toEqual([0, 0, 0, 0, 0, 0])
+  expect([recorded.enabled, recorded.remote, recorded.hostWeb, recorded.debug]).toEqual([0, 0, 0, 0])
 })
 
 for (const theme of ['light', 'dark']) {

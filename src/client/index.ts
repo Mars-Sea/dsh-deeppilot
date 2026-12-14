@@ -76,14 +76,13 @@ export interface DebugState {
 }
 
 /**
- * 本机预览开关（能力 localPreview），读自 `preview.enabled`，缺省开启；
- * 电脑端网页开关（能力 hostWeb），读自 `preview.hostWeb`，缺省关闭。
+ * 预览状态：`enabled` 读自 `preview.enabled`（缺省开启，设置页不再提供开关，
+ * 只用来判断电脑端网页开关是否可用）；`hostWeb` 读自 `preview.hostWeb`，缺省关闭。
  */
 export interface PreviewState {
   status: 'loading' | 'ready' | 'unavailable'
   enabled: boolean
   hostWeb: boolean
-  browse?: boolean
 }
 
 export interface LocalPortState {
@@ -399,17 +398,17 @@ export function apply(ctx: Context): void {
     if (scope === undefined) return
     const snap = scope.getSnapshot()
     if (snap.status === 'ready') {
-      previewStore.set({ status: 'ready', ...confirmedPreview(snap.value?.preview), browse: snap.value?.files?.browse === true })
+      previewStore.set({ status: 'ready', ...confirmedPreview(snap.value?.preview) })
     } else if (snap.status === 'unavailable') {
       previewStore.set({ status: 'unavailable', enabled: true, hostWeb: false })
     }
   }
   scopeAdoptions.push(adoptPreview)
-  const lastConfirmedPreview = (): { enabled: boolean; hostWeb: boolean; browse?: boolean } => {
+  const lastConfirmedPreview = (): { enabled: boolean; hostWeb: boolean } => {
     const snap = scope?.getSnapshot()
-    if (snap?.status === 'ready') return { ...confirmedPreview(snap.value?.preview), browse: snap.value?.files?.browse === true }
-    const { enabled, hostWeb, browse } = previewStore.getSnapshot()
-    return { enabled, hostWeb, browse }
+    if (snap?.status === 'ready') return confirmedPreview(snap.value?.preview)
+    const { enabled, hostWeb } = previewStore.getSnapshot()
+    return { enabled, hostWeb }
   }
   /** 两个开关同写 `preview` 对象：只改自己的键，其余键（含另一个开关）原样保留。 */
   const setPreviewKey = (key: 'enabled' | 'hostWeb', value: boolean): void => {
@@ -422,16 +421,8 @@ export function apply(ctx: Context): void {
       console.error('[deeppilot] failed to persist preview.' + key + '=' + String(value) + ': ' + (error instanceof Error ? error.message : String(error)))
     })
   }
-  const setDeepPilotPreview = (value: boolean): void => setPreviewKey('enabled', value)
+  // 本机预览默认开启、不再有页面开关；页面只写电脑端网页这一个键。
   const setDeepPilotHostWeb = (value: boolean): void => setPreviewKey('hostWeb', value)
-
-  const setDeepPilotFileBrowse = (value: boolean): void => {
-    const previous = previewStore.getSnapshot()
-    previewStore.set({ ...previous, browse: value })
-    if (scope === undefined) return
-    const files = scope.getSnapshot().value?.files ?? {}
-    void scope.set('files', { ...files, browse: value }).catch(() => previewStore.set(previous))
-  }
 
   const remoteEnabledStore = createSnapshotStore<RemoteEnabledState>({ status: 'loading', enabled: false })
   const remoteConnectionLimitStore = createSnapshotStore<RemoteConnectionLimitState>({
@@ -540,9 +531,7 @@ export function apply(ctx: Context): void {
         setDeepPilotRemoteEnabled,
         setDeepPilotRemoteConnectionLimit,
         setDeepPilotDebug,
-        setDeepPilotPreview,
         setDeepPilotHostWeb,
-        setDeepPilotFileBrowse,
         // Bound translation function for the page. The page never imports
         // t() directly so it can be re-supplied if the host swaps the
         // locale face at runtime (a feature today; exercised in tests).

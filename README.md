@@ -178,11 +178,12 @@ Local web preview forwards raw bytes over a separate authenticated connection
 to a loopback port on this computer. A port is reachable only after it has
 appeared in that session's messages; the plugin's own ports, the port DSH Web
 listens on, and the default port `3080` are always refused, and only `http` loopback links with an
-explicit port qualify. The settings page's **Local web preview** switch (on by
-default) turns it off for every paired phone; open streams close at once.
+explicit port qualify. Local web preview is on by default and the settings page
+no longer offers a switch for it: set `preview.enabled: false` in the plugin
+config to turn it off for every paired phone; open streams close at once.
 
-**Allow phones to open the desktop web UI** (off by default, needs local web
-preview) lets a paired phone open the DSH Web UI over that same preview
+**Allow phones to open the desktop web UI** (off by default, depends on local
+web preview) lets a paired phone open the DSH Web UI over that same preview
 connection, signed in with the Host's launch token. The phone then has the same
 owner access as this computer's browser, including settings and plugin
 management, and may also open any non-reserved loopback port without the

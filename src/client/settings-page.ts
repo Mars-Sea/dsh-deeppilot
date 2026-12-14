@@ -288,9 +288,8 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
     hooks.debugSwitchReady = debugState.status === 'ready'
     const previewState = props.useDeepPilotPreview((s) => s)
     hooks.previewEnabled = previewState.enabled
-    hooks.previewSwitchReady = previewState.status === 'ready'
+    hooks.hostWebSwitchReady = previewState.status === 'ready'
     hooks.hostWebEnabled = previewState.hostWeb
-    hooks.browseEnabled = previewState.browse === true
   }
   const hooks: {
     report: DeepPilotReport | null
@@ -305,8 +304,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
     debugEnabled: boolean
     debugSwitchReady: boolean
     previewEnabled: boolean
-    previewSwitchReady: boolean
-    browseEnabled: boolean
+    hostWebSwitchReady: boolean
     hostWebEnabled: boolean
   } = {
     report: null, enabled: true, switchReady: false,
@@ -314,7 +312,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
     remoteEnabled: false, remoteSwitchReady: false,
     remoteConnectionLimit: DEFAULT_FUNNEL_CONNECTIONS_PER_SOURCE, remoteConnectionLimitReady: false,
     debugEnabled: false, debugSwitchReady: false,
-    previewEnabled: true, previewSwitchReady: false, hostWebEnabled: false, browseEnabled: false,
+    previewEnabled: true, hostWebSwitchReady: false, hostWebEnabled: false,
   }
   try {
     readHooks()
@@ -334,7 +332,7 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
   const debugEnabled = hooks.debugEnabled
   const debugSwitchReady = hooks.debugSwitchReady
   const previewEnabled = hooks.previewEnabled
-  const previewSwitchReady = hooks.previewSwitchReady
+  const hostWebSwitchReady = hooks.hostWebSwitchReady
   const hostWebEnabled = hooks.hostWebEnabled
 
   useEffect(() => {
@@ -864,8 +862,10 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
         type: 'button', className: 'pbb-refresh', disabled: !can('refresh'),
         onClick: () => props.refresh?.(),
       }, settingsIcon('refresh', 14), t(props.t, 'meta.refresh'))),
-    h('section', { className: 'pbb-card pbb-connections', 'aria-label': t(props.t, 'connection.title') },
-      h('div', { className: 'pbb-cardBody' },
+    h('section', { className: 'pbb-group', 'aria-label': t(props.t, 'connection.title') },
+      h('div', { className: 'pbb-groupHeader' },
+        h('h3', { className: 'pbb-groupTitle' }, t(props.t, 'connection.title'))),
+      h('div', { className: 'pbb-card pbb-connections' },
         h('div', { className: 'pbb-masterRow' },
           h('div', { className: 'pbb-controlText' },
             h('span', { className: 'pbb-controlTitle' }, switchTitle),
@@ -885,8 +885,8 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
             },
           }),
         ),
-        h('div', { className: 'pbb-channelGrid' },
-          h('div', { className: 'pbb-channel pbb-channelCell' },
+        h('div', { className: 'pbb-channelList' },
+          h('div', { className: 'pbb-channel' },
             h('div', { className: 'pbb-row pbb-channelRow' },
               settingsIcon('wifi'),
               h('div', { className: 'pbb-controlText' },
@@ -958,8 +958,8 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
                     h('span', { className: 'pbb-controlTitle' }, t(props.t, 'local.tlsFingerprint')),
                     h('code', { className: 'pbb-token' }, report.local.tlsFingerprint)))
               : null,
-          ), 'pbb-channelFull'),
-          h('div', { className: 'pbb-channel pbb-channelCell' },
+          ), 'pbb-channelOptions'),
+          h('div', { className: 'pbb-channel' },
             h('div', { className: 'pbb-row pbb-channelRow' },
               settingsIcon('globe'),
               h('div', { className: 'pbb-controlText' },
@@ -1084,60 +1084,14 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
                   h('a', { className: 'pbb-helpLink', href: 'https://tailscale.com/docs/features/tailscale-funnel', target: '_blank', rel: 'noreferrer' }, t(props.t, 'help.funnelDocs'))),
               ),
             )),
-          ), 'pbb-channelFull'),
-        ),
-        h('div', { className: 'pbb-channel' },
-          h('div', { className: 'pbb-row pbb-channelRow' },
-            settingsIcon('window'),
-            h('div', { className: 'pbb-controlText' },
-              h('span', { className: 'pbb-controlTitle' }, t(props.t, 'files.title')),
-              h('span', { className: 'pbb-controlDescription' }, t(props.t, 'files.description'))),
-            h(Switch, { checked: hooks.browseEnabled, label: t(props.t, 'files.title'),
-              disabled: !previewSwitchReady || props.setDeepPilotFileBrowse === undefined,
-              onChange: (next: boolean) => props.setDeepPilotFileBrowse?.(next) }),
-          ),
-        ),
-        // 本机预览开关（能力 localPreview）：与两条连接通道并列，作用于所有已配对手机。
-        h('div', { className: 'pbb-channel' },
-          h('div', { className: 'pbb-row pbb-channelRow' },
-            settingsIcon('window'),
-            h('div', { className: 'pbb-controlText' },
-              h('span', { className: 'pbb-controlTitle' }, t(props.t, 'preview.title')),
-              h('span', { className: 'pbb-controlDescription' }, t(props.t, 'preview.description'))),
-            h(Switch, {
-              checked: previewEnabled,
-              label: t(props.t, 'preview.title'),
-              disabled: !previewSwitchReady,
-              onChange: (next: boolean) => {
-                if (can('setPreview')) props.setDeepPilotPreview!(next)
-              },
-            }),
-          ),
-        ),
-        // 电脑端网页开关（能力 hostWeb）：手机经预览连接打开本机 DSH 网页端，拿到所有者权限。
-        // 依附本机预览：预览关闭时整条链路不通，开关置灰但保留已存的值，重新开启预览后照旧生效。
-        h('div', { className: 'pbb-channel pbb-channelSub' },
-          h('div', { className: 'pbb-row pbb-channelRow' },
-            settingsIcon('monitor'),
-            h('div', { className: 'pbb-controlText' },
-              h('span', { className: 'pbb-controlTitle' }, t(props.t, 'hostWeb.title')),
-              h('span', { className: 'pbb-controlDescription' }, t(props.t, 'hostWeb.description'))),
-            h(Switch, {
-              checked: hostWebEnabled,
-              label: t(props.t, 'hostWeb.title'),
-              disabled: !previewSwitchReady || !previewEnabled,
-              onChange: (next: boolean) => {
-                if (can('setHostWeb')) props.setDeepPilotHostWeb!(next)
-              },
-            }),
-          ),
+          ), 'pbb-channelOptions'),
         ),
       ),
     ),
-    h('section', { className: 'pbb-devicesSection', 'aria-label': t(props.t, 'devices.title') },
-      h('div', { className: 'pbb-devicesHeader' },
-        h('h3', { className: 'pbb-cardTitle' }, t(props.t, 'devices.title')),
-        h('span', { className: 'pbb-deviceCount' }, t(props.t, 'devices.count', { count: visibleDevices.length })),
+    h('section', { className: 'pbb-group', 'aria-label': t(props.t, 'devices.title') },
+      h('div', { className: 'pbb-groupHeader' },
+        h('h3', { className: 'pbb-groupTitle' }, t(props.t, 'devices.title')),
+        h('span', { className: 'pbb-groupMeta' }, t(props.t, 'devices.count', { count: visibleDevices.length })),
         h('div', { className: 'pbb-addAction' }, h(Button, {
           variant: 'outline', size: 'sm', icon: settingsIcon('plus', 16),
           disabled: panel.busy || report === null || !report.pairingReady || !can('beginPairing'),
@@ -1155,132 +1109,151 @@ export function DeepPilotSettingsPage(rawProps: Record<string, any>): any {
           role: 'status',
         }, deviceMessage) : null,
         deviceRows)),
-    h('section', { className: 'pbb-card pbb-tools', 'aria-label': t(props.t, 'tools.title') },
-      h('div', { className: 'pbb-toolSection pbb-toolCell' },
-        h('button', {
-          type: 'button',
-          className: 'pbb-cardHead',
-          'aria-expanded': troubleshootingOpen, 'aria-controls': troubleshootingId,
-          onClick: () => setTroubleshootingOpen(!troubleshootingOpen),
-        },
-          settingsIcon('activity', 17),
-          h('span', { className: 'pbb-cardTitle' }, t(props.t, 'troubleshooting.summary')),
-          h('span', { className: 'pbb-toolMeta' + (troubleGood ? ' pbb-ok' : troubleBad && relayTestResult !== null ? ' pbb-bad' : '') }, troubleConclusion),
-          h('span', { className: 'pbb-chev' }, ChevronIcon()))),
-      fold(troubleshootingOpen, h('div', { className: 'pbb-cardBody pbb-toolPanel', id: troubleshootingId },
-        h('div', { className: 'pbb-testGrid' },
-          h('div', { className: 'pbb-testItem' },
-            h('div', { className: 'pbb-controlText' },
-              h('span', { className: 'pbb-testTitle' }, t(props.t, 'push.relayTitle')),
-              h('span', { className: 'pbb-testDescription' }, t(props.t, 'push.relayDefault'))),
-            h('button', {
-              type: 'button',
-              className: 'pbb-action',
-              disabled: relayTestBusy,
-              onClick: runRelayTest,
-            }, relayTestBusy ? t(props.t, 'push.relayTesting') : t(props.t, 'push.testRelay'))),
-          h('div', { className: 'pbb-testItem' },
-            h('div', { className: 'pbb-controlText' },
-              h('span', { className: 'pbb-testTitle' }, t(props.t, 'push.testPush')),
-              h('span', { className: 'pbb-testDescription' }, t(props.t, 'push.pushDefault'))),
-            h('button', {
-              type: 'button',
-              className: 'pbb-action',
-              disabled: pushTestBusy,
-              onClick: sendPushTest,
-            }, pushTestBusy ? t(props.t, 'push.pushSending') : t(props.t, 'push.testPush'))),
-          h('div', { className: 'pbb-testItem' },
-            h('div', { className: 'pbb-controlText' },
-              h('span', { className: 'pbb-testTitle' }, t(props.t, 'troubleshooting.debugTitle')),
-              h('span', { className: 'pbb-testDescription' }, t(props.t, 'troubleshooting.debugDescription'))),
-            h(Switch, {
-              checked: debugEnabled,
-              label: t(props.t, 'troubleshooting.debugTitle'),
-              disabled: !debugSwitchReady,
-              onChange: (next: boolean) => {
-                if (can('setDebug')) props.setDeepPilotDebug!(next)
-              },
-            }))),
-        relayTestError ? h('p', { className: 'pbb-diag pbb-diagBad', role: 'alert' }, relayTestError) : null,
-        relayTestResult === null
-          ? null
-          : h('div', { className: 'pbb-helpBody' },
-              h('div', { className: 'pbb-row' },
-                h('span', { className: 'pbb-label' }, relayTestResult.url || t(props.t, 'push.relayUrlEmpty')),
-                h('code', { className: 'pbb-token ' + (relayTestResult.overall === 'ok' ? 'pbb-ok' : 'pbb-bad') },
-                  relayTestResult.overall === 'ok' ? t(props.t, 'push.relayOk') : t(props.t, 'push.relayBad')),
+    h('section', { className: 'pbb-group', 'aria-label': t(props.t, 'advanced.title') },
+      h('div', { className: 'pbb-groupHeader' },
+        h('h3', { className: 'pbb-groupTitle' }, t(props.t, 'advanced.title')),
+        h('span', { className: 'pbb-groupMeta' }, t(props.t, 'advanced.defaults'))),
+      h('div', { className: 'pbb-card pbb-advanced' },
+        h('div', { className: 'pbb-row pbb-channelRow' },
+          settingsIcon('monitor'),
+          h('div', { className: 'pbb-controlText' },
+            h('span', { className: 'pbb-controlTitle' }, t(props.t, 'hostWeb.title')),
+            h('span', { className: 'pbb-controlDescription' }, t(props.t, 'hostWeb.description'))),
+          h(Switch, {
+            checked: hostWebEnabled,
+            label: t(props.t, 'hostWeb.title'),
+            disabled: !hostWebSwitchReady || !previewEnabled,
+            onChange: (next: boolean) => {
+              if (can('setHostWeb')) props.setDeepPilotHostWeb!(next)
+            },
+          }),
+        ),
+        h('div', { className: 'pbb-toolSection pbb-toolCell' },
+          h('button', {
+            type: 'button',
+            className: 'pbb-cardHead',
+            'aria-expanded': troubleshootingOpen, 'aria-controls': troubleshootingId,
+            onClick: () => setTroubleshootingOpen(!troubleshootingOpen),
+          },
+            settingsIcon('activity', 17),
+            h('span', { className: 'pbb-cardTitle' }, t(props.t, 'troubleshooting.summary')),
+            h('span', { className: 'pbb-toolMeta' + (troubleGood ? ' pbb-ok' : troubleBad && relayTestResult !== null ? ' pbb-bad' : '') }, troubleConclusion),
+            h('span', { className: 'pbb-chev' }, ChevronIcon()))),
+        fold(troubleshootingOpen, h('div', { className: 'pbb-cardBody pbb-toolPanel', id: troubleshootingId },
+          h('div', { className: 'pbb-testGrid' },
+            h('div', { className: 'pbb-testItem' },
+              h('div', { className: 'pbb-controlText' },
+                h('span', { className: 'pbb-testTitle' }, t(props.t, 'push.relayTitle')),
+                h('span', { className: 'pbb-testDescription' }, t(props.t, 'push.relayDefault'))),
+              h('button', {
+                type: 'button',
+                className: 'pbb-action',
+                disabled: relayTestBusy,
+                onClick: runRelayTest,
+              }, relayTestBusy ? t(props.t, 'push.relayTesting') : t(props.t, 'push.testRelay'))),
+            h('div', { className: 'pbb-testItem' },
+              h('div', { className: 'pbb-controlText' },
+                h('span', { className: 'pbb-testTitle' }, t(props.t, 'push.testPush')),
+                h('span', { className: 'pbb-testDescription' }, t(props.t, 'push.pushDefault'))),
+              h('button', {
+                type: 'button',
+                className: 'pbb-action',
+                disabled: pushTestBusy,
+                onClick: sendPushTest,
+              }, pushTestBusy ? t(props.t, 'push.pushSending') : t(props.t, 'push.testPush'))),
+            h('div', { className: 'pbb-testItem' },
+              h('div', { className: 'pbb-controlText' },
+                h('span', { className: 'pbb-testTitle' }, t(props.t, 'troubleshooting.debugTitle')),
+                h('span', { className: 'pbb-testDescription' }, t(props.t, 'troubleshooting.debugDescription'))),
+              h(Switch, {
+                checked: debugEnabled,
+                label: t(props.t, 'troubleshooting.debugTitle'),
+                disabled: !debugSwitchReady,
+                onChange: (next: boolean) => {
+                  if (can('setDebug')) props.setDeepPilotDebug!(next)
+                },
+              }))),
+          relayTestError ? h('p', { className: 'pbb-diag pbb-diagBad', role: 'alert' }, relayTestError) : null,
+          relayTestResult === null
+            ? null
+            : h('div', { className: 'pbb-helpBody' },
+                h('div', { className: 'pbb-row' },
+                  h('span', { className: 'pbb-label' }, relayTestResult.url || t(props.t, 'push.relayUrlEmpty')),
+                  h('code', { className: 'pbb-token ' + (relayTestResult.overall === 'ok' ? 'pbb-ok' : 'pbb-bad') },
+                    relayTestResult.overall === 'ok' ? t(props.t, 'push.relayOk') : t(props.t, 'push.relayBad')),
+                ),
+                relayTestResult.steps.map((step: any, index: number) =>
+                  resultRow(step.ok, t(props.t, 'push.stepRow', {
+                    step: step.id === 'health' ? t(props.t, 'push.relayStep.health') : t(props.t, 'push.relayStep.enroll'),
+                    latency: step.latencyMs !== undefined ? ` (${String(step.latencyMs)}ms)` : '',
+                    message: step.message,
+                  }), String(index))),
               ),
-              relayTestResult.steps.map((step: any, index: number) =>
-                resultRow(step.ok, t(props.t, 'push.stepRow', {
-                  step: step.id === 'health' ? t(props.t, 'push.relayStep.health') : t(props.t, 'push.relayStep.enroll'),
-                  latency: step.latencyMs !== undefined ? ` (${String(step.latencyMs)}ms)` : '',
-                  message: step.message,
-                }), String(index))),
-            ),
-        pushTestError ? h('p', { className: 'pbb-diag pbb-diagBad', role: 'alert' }, pushTestError) : null,
-        pushTestResult === null
-          ? null
-          : h('div', { className: 'pbb-helpBody' },
-              h('div', { className: 'pbb-row' },
-                h('code', { className: 'pbb-token ' + (pushTestResult.overall === 'sent' ? 'pbb-ok' : pushTestResult.overall === 'failed' ? 'pbb-bad' : '') },
-                  pushTestResult.overall === 'sent' ? t(props.t, 'push.pushSent')
-                    : pushTestResult.overall === 'failed' ? t(props.t, 'push.pushFailed')
-                      : pushTestResult.overall === 'no-targets' ? t(props.t, 'push.pushNoTargets') : t(props.t, 'push.pushNotEnabled'))),
-              pushTestResult.message ? h('p', { className: 'pbb-diag' }, t(props.t, 'push.resultDetail', { message: pushTestResult.message })) : null,
-              pushTestResult.results.map((r: any, index: number) => {
-                const outcomeText = t(props.t, r.outcome === 'sent' ? 'push.outcome.sent' : r.outcome === 'invalid-token' ? 'push.outcome.invalid' : r.outcome === 'failed' ? 'push.outcome.failed' : 'push.outcome.other', { outcome: r.outcome })
-                return resultRow(r.outcome === 'sent', t(props.t, 'push.deviceRow', {
-                  name: r.name,
-                  env: t(props.t, r.environment === 'production' ? 'push.environment.production' : r.environment === 'development' ? 'push.environment.development' : 'push.environment.other', { environment: r.environment }),
-                  outcome: r.reason ? t(props.t, 'common.withDetail', { text: outcomeText, detail: r.reason }) : outcomeText,
-                  reason: '',
-                  token: r.tokenFingerprint ? ' token:' + r.tokenFingerprint + '…' : '',
-                }), String(index))
-              }),
-            ),
-        diagnosticsSection,
-      ), 'pbb-toolFull'),
-      report === null ? null : h('div', { className: 'pbb-toolSection pbb-toolCell' },
-        h('button', {
-          type: 'button',
-          className: 'pbb-cardHead',
-          'aria-expanded': systemOpen, 'aria-controls': systemId,
-          onClick: () => setSystemOpen(!systemOpen),
-        },
-          settingsIcon('info', 17),
-          h('span', { className: 'pbb-cardTitle' }, t(props.t, 'system.summary')),
-          h('span', { className: 'pbb-toolMeta' + (report.updateAvailable === true ? ' pbb-ok' : '') },
-            'v' + report.pluginVersion + (report.updateAvailable === true ? ' · ' + t(props.t, 'update.badge') : '')),
-          h('span', { className: 'pbb-chev' }, ChevronIcon()))),
-      report === null ? null : fold(systemOpen, h('div', { className: 'pbb-cardBody pbb-toolPanel', id: systemId },
-        h('div', { className: 'pbb-sectionIntro' },
-          h('h3', { className: 'pbb-cardTitle' }, t(props.t, 'system.title'))),
-        h('div', { className: 'pbb-runtimeList' },
-          h('div', { className: 'pbb-runtimeRow' },
-            h('span', { className: 'pbb-label' }, 'DeepPilot'),
-            h('span', { className: 'pbb-value' }, 'v' + report.pluginVersion)),
-          // 内嵌 helper 自报的 Tailscale 版本：远程连接从未启动（或 helper 缺失）
-          // 时 Host 不带该字段，这里显示「未获取」而不是从 go.mod 猜一个值。
-          h('div', { className: 'pbb-runtimeRow' },
-            h('span', { className: 'pbb-label' }, t(props.t, 'advanced.tailscaleVersion')),
-            h('span', { className: 'pbb-value' },
-              report.remote.tailscaleVersion ?? t(props.t, 'advanced.tailscaleVersionUnknown'))),
-          h('div', { className: 'pbb-runtimeRow' },
-            h('span', { className: 'pbb-label' }, t(props.t, 'panel.identity')),
-            h('span', { className: 'pbb-value' }, t(props.t, report.pairingReady ? 'panel.identityReady' : 'panel.identityNotReady'))),
-          advancedRows,
-          report.updateAvailable === true
-            ? h('a', {
-                className: 'pbb-updateRow',
-                href: typeof report.releaseUrl === 'string' && /^https:\/\//.test(report.releaseUrl)
-                  ? report.releaseUrl
-                  : 'https://github.com/Mars-Sea/dsh-deeppilot/releases',
-                target: '_blank',
-                rel: 'noreferrer',
-              },
-                h('span', null, t(props.t, 'update.badge')),
-                h('span', { className: 'pbb-chev' }, ChevronIcon()))
-            : null)), 'pbb-toolFull'),
+          pushTestError ? h('p', { className: 'pbb-diag pbb-diagBad', role: 'alert' }, pushTestError) : null,
+          pushTestResult === null
+            ? null
+            : h('div', { className: 'pbb-helpBody' },
+                h('div', { className: 'pbb-row' },
+                  h('code', { className: 'pbb-token ' + (pushTestResult.overall === 'sent' ? 'pbb-ok' : pushTestResult.overall === 'failed' ? 'pbb-bad' : '') },
+                    pushTestResult.overall === 'sent' ? t(props.t, 'push.pushSent')
+                      : pushTestResult.overall === 'failed' ? t(props.t, 'push.pushFailed')
+                        : pushTestResult.overall === 'no-targets' ? t(props.t, 'push.pushNoTargets') : t(props.t, 'push.pushNotEnabled'))),
+                pushTestResult.message ? h('p', { className: 'pbb-diag' }, t(props.t, 'push.resultDetail', { message: pushTestResult.message })) : null,
+                pushTestResult.results.map((r: any, index: number) => {
+                  const outcomeText = t(props.t, r.outcome === 'sent' ? 'push.outcome.sent' : r.outcome === 'invalid-token' ? 'push.outcome.invalid' : r.outcome === 'failed' ? 'push.outcome.failed' : 'push.outcome.other', { outcome: r.outcome })
+                  return resultRow(r.outcome === 'sent', t(props.t, 'push.deviceRow', {
+                    name: r.name,
+                    env: t(props.t, r.environment === 'production' ? 'push.environment.production' : r.environment === 'development' ? 'push.environment.development' : 'push.environment.other', { environment: r.environment }),
+                    outcome: r.reason ? t(props.t, 'common.withDetail', { text: outcomeText, detail: r.reason }) : outcomeText,
+                    reason: '',
+                    token: r.tokenFingerprint ? ' token:' + r.tokenFingerprint + '…' : '',
+                  }), String(index))
+                }),
+              ),
+          diagnosticsSection,
+        ), 'pbb-toolFull'),
+        report === null ? null : h('div', { className: 'pbb-toolSection pbb-toolCell' },
+          h('button', {
+            type: 'button',
+            className: 'pbb-cardHead',
+            'aria-expanded': systemOpen, 'aria-controls': systemId,
+            onClick: () => setSystemOpen(!systemOpen),
+          },
+            settingsIcon('info', 17),
+            h('span', { className: 'pbb-cardTitle' }, t(props.t, 'system.summary')),
+            h('span', { className: 'pbb-toolMeta' + (report.updateAvailable === true ? ' pbb-ok' : '') },
+              'v' + report.pluginVersion + (report.updateAvailable === true ? ' · ' + t(props.t, 'update.badge') : '')),
+            h('span', { className: 'pbb-chev' }, ChevronIcon()))),
+        report === null ? null : fold(systemOpen, h('div', { className: 'pbb-cardBody pbb-toolPanel', id: systemId },
+          h('div', { className: 'pbb-sectionIntro' },
+            h('h3', { className: 'pbb-cardTitle' }, t(props.t, 'system.title'))),
+          h('div', { className: 'pbb-runtimeList' },
+            h('div', { className: 'pbb-runtimeRow' },
+              h('span', { className: 'pbb-label' }, 'DeepPilot'),
+              h('span', { className: 'pbb-value' }, 'v' + report.pluginVersion)),
+            // 内嵌 helper 自报的 Tailscale 版本：远程连接从未启动（或 helper 缺失）
+            // 时 Host 不带该字段，这里显示「未获取」而不是从 go.mod 猜一个值。
+            h('div', { className: 'pbb-runtimeRow' },
+              h('span', { className: 'pbb-label' }, t(props.t, 'advanced.tailscaleVersion')),
+              h('span', { className: 'pbb-value' },
+                report.remote.tailscaleVersion ?? t(props.t, 'advanced.tailscaleVersionUnknown'))),
+            h('div', { className: 'pbb-runtimeRow' },
+              h('span', { className: 'pbb-label' }, t(props.t, 'panel.identity')),
+              h('span', { className: 'pbb-value' }, t(props.t, report.pairingReady ? 'panel.identityReady' : 'panel.identityNotReady'))),
+            advancedRows,
+            report.updateAvailable === true
+              ? h('a', {
+                  className: 'pbb-updateRow',
+                  href: typeof report.releaseUrl === 'string' && /^https:\/\//.test(report.releaseUrl)
+                    ? report.releaseUrl
+                    : 'https://github.com/Mars-Sea/dsh-deeppilot/releases',
+                  target: '_blank',
+                  rel: 'noreferrer',
+                },
+                  h('span', null, t(props.t, 'update.badge')),
+                  h('span', { className: 'pbb-chev' }, ChevronIcon()))
+              : null)), 'pbb-toolFull'),
+      ),
     ),
     diag.length > 0 ? h('details', {
       className: 'pbb-card pbb-disclosure pbb-diagnostics',
