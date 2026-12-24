@@ -79,9 +79,10 @@ function isHostTiming(value: unknown): boolean {
   }
 }
 
-/** `{cwd?, agentPreset?}`：省略即 Host 默认。 */
+/** `{workspaceId?, cwd?, agentPreset?}`：位置省略按 Host 默认；`workspaceId` 与 `cwd` 互斥由 Host 校验。 */
 function isHostCreateSpec(value: unknown): boolean {
   return isObjectValue(value) &&
+    isOptionalField(value, 'workspaceId', (v) => isText(v)) &&
     isOptionalField(value, 'cwd', (v) => isText(v)) &&
     isOptionalField(value, 'agentPreset', (v) => isText(v))
 }

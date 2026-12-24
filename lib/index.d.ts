@@ -439,8 +439,12 @@ type HostScheduleTiming = {
   kind: 'rrule';
   rrule: string;
 };
-/** `new_once` / `new` 目标建会话时的工作目录与预设（省略用 Host 默认）。 */
+/**
+ * `new_once` / `new` 目标建会话时的位置与预设（省略用 Host 默认）。
+ * `workspaceId` 指定工作区；`cwd` 指定不属于任何工作区的会话目录；两者互斥。
+ */
 interface HostScheduleCreateSpec {
+  workspaceId?: string;
   cwd?: string;
   agentPreset?: string;
 }
@@ -790,7 +794,7 @@ interface QuestionResponseProjection {
   items: QuestionResponseItem[];
 }
 interface MessageProjection {
-  /** Durable row identity; unique within one session/page. */
+  /** Durable row identity; unique within one Session events page. */
   seq: number;
   role: MessageRole;
   text?: string;

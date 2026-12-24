@@ -1450,7 +1450,10 @@ false，本节的帧在该位为 false 时返回 `E_UNSUPPORTED`。
   `rrule` 用 `rrule` 字符串。与 DSH Schedule 结构一一对应，Host 负责完整校验。
 - `target.kind` 取 `session`（每次投递到已有会话，带 `sessionId`）、`new_once`
   （首次投递新建一个会话并复用，响应里带 Host 预留的 `sessionId`）或 `new`
-  （每次投递新建会话）。`new_once` / `new` 可带 `create: {cwd?, agentPreset?}`。
+  （每次投递新建会话）。`new_once` / `new` 可带 `create: {workspaceId?, cwd?, agentPreset?}`：
+  `workspaceId` 指定新建会话所属的工作区；`cwd` 指定不属于任何工作区的会话目录，
+  两者互斥（DSH 0.4.0-alpha.1 起 `cwd` 不再把会话加入按目录注册的工作区）；省略位置时
+  按 Host 默认。
 - `status` 取 `active` / `paused` / `ended`；只有 `active` 有定时义务。
 - `createdAt` / `updatedAt` / `executionActive` / `deliveryFloorEndsAt` /
   `lastDelivery` 均为可选，客户端不得依赖其存在。`lastDelivery` 只含回执元数据，

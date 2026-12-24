@@ -37,7 +37,7 @@ type T = (key: string, vars?: Readonly<Record<string, unknown>>) => string
 const KNOWN_ERROR_KEYS: Readonly<Record<string, string>> = {
   'host rejected the settings write': 'error.writeRejected',
   'settings scope unavailable': 'error.scopeUnavailable',
-  'remote.deeppilot 未注册': 'error.remoteNotRegistered',
+  'remote:deeppilot 未注册': 'error.remoteNotRegistered',
   'local port must be an integer between 1024 and 65535': 'local.portInvalid',
   'maxConnectionsPerSource must be an integer between 1 and 16': 'remote.limitInvalid',
 }

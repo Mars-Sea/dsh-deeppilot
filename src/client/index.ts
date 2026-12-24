@@ -194,7 +194,7 @@ export function apply(ctx: Context): void {
     }
     void mountReportRemote(
       anyCtx.remote,
-      () => ctx.get('remote.deeppilot') as ReportRemote | undefined,
+      () => ctx.get('remote:deeppilot') as ReportRemote | undefined,
     )
       .then((mounted) => {
         if (cancelled) { void mounted.dispose(); return }

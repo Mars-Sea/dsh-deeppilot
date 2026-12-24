@@ -272,8 +272,11 @@ export type HostScheduleTiming =
   | { kind: 'cron'; cron: { expression: string; time_zone: string } }
   | { kind: 'rrule'; rrule: string }
 
-/** `new_once` / `new` 目标建会话时的工作目录与预设（省略用 Host 默认）。 */
-export interface HostScheduleCreateSpec { cwd?: string; agentPreset?: string }
+/**
+ * `new_once` / `new` 目标建会话时的位置与预设（省略用 Host 默认）。
+ * `workspaceId` 指定工作区；`cwd` 指定不属于任何工作区的会话目录；两者互斥。
+ */
+export interface HostScheduleCreateSpec { workspaceId?: string; cwd?: string; agentPreset?: string }
 
 /**
  * 任务视图里的交付目标。`new_once` 的 `sessionId` 是 Host 创建时预留的会话，
@@ -765,7 +768,7 @@ export interface QuestionResponseProjection {
 }
 
 export interface MessageProjection {
-  /** Durable row identity; unique within one session/page. */
+  /** Durable row identity; unique within one Session events page. */
   seq: number
   role: MessageRole
   text?: string

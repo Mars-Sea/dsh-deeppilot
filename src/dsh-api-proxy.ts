@@ -55,12 +55,11 @@ type RpcResult<T> = RpcOk<T> | RpcErr
 interface SessionControllerLike {
   list(request: { cursor?: string }, signal: AbortSignal): Promise<{ items: readonly unknown[] }>
   /**
-   * One message-aligned history page; present on every admitted host.
-   *
-   * Its `beforeSeq` is a log offset, not the seq the phone sends, so a backward
-   * cut has to travel as the inclusive `throughSeq` instead.
+   * One message-aligned history page (DSH 0.3.0-rc.3 renamed `page` to
+   * `events`). Its `beforeSeq` is a log offset, not the seq the phone sends,
+   * so a backward cut has to travel as the inclusive `throughSeq` instead.
    */
-  page(request: {
+  events(request: {
     address: { kind: 'session'; sessionId: string }
     throughSeq?: number
     maxMessages?: number
@@ -426,7 +425,7 @@ export class DshApiProxy implements ApiProxyLike {
       const sessionId = request.payload!.sessionId
       const beforeSeq = request.payload?.beforeSeq
       const limit = normalizePageLimit(request.payload?.maxMessages)
-      const page = await this.session.page({
+      const page = await this.session.events({
         address: { kind: 'session', sessionId },
         // The phone uses an exclusive cutoff, while the Host cutoff is inclusive.
         ...(beforeSeq === undefined ? {} : { throughSeq: beforeSeq - 1 }),
@@ -795,6 +794,9 @@ function throwHostResultCode(code: string): never {
 function toHostScheduleCreateSpec(value: unknown): HostScheduleCreateSpec | undefined {
   const row = toRecord(value)
   const spec: HostScheduleCreateSpec = {
+    // DSH 0.4.0-alpha.1: `workspaceId` names the project of a created session;
+    // `cwd` now only names a directory for a session outside any project.
+    ...(typeof row.workspaceId === 'string' ? { workspaceId: row.workspaceId } : {}),
     ...(typeof row.cwd === 'string' ? { cwd: row.cwd } : {}),
     ...(typeof row.agentPreset === 'string' ? { agentPreset: row.agentPreset } : {}),
   }

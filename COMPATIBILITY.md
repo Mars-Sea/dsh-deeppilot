@@ -1,18 +1,20 @@
 # Compatibility
 
-This branch builds against DSH `0.3.0-rc.2`. The `0.3.0-rc.2` Web profile requires
-Node.js 24.22.3 or later in the 24.x line, or Node.js 26.13.1 or later in the
-26.x line. The plugin declares `>=0.3.0-rc.1 <0.3.1-0` in `engines.dsh` and its
-DSH peer declarations. This admits `0.3.0-rc.1`, later `0.3.0` RCs, and the
-`0.3.0` release in both npm peer resolution and DSH activation; every `0.2.x`
-release and every `0.3.0` alpha is refused. `0.3.0-rc.2` was audited against this
-build: its only upgrade guide is the Computer Use bundle retirement, which does
-not reach this plugin; the declared DSH peer APIs are unchanged, and an
-isolated rc.2 host passes the phone-bridge command smoke.
+This branch builds against DSH `0.4.0-alpha.1`. The `0.4.0-alpha.1` Web profile
+requires Node.js 24.22.3 or later in the 24.x line, or Node.js 26.13.1 or later
+in the 26.x line. The plugin declares `>=0.4.0-alpha.1 <0.4.1-0` in `engines.dsh`
+and its DSH peer declarations. This admits `0.4.0-alpha.1`, later `0.4.0`
+alphas and RCs, and the `0.4.0` release in both npm peer resolution and DSH
+activation; every `0.3.x` release is refused. The `0.4.0-alpha.1` upgrade audit
+covers the guides from `0.3.0-rc.2` through `0.4.0-alpha.1`: session history
+moved to `SessionController.events`, schedule creation targets carry
+`workspaceId` instead of binding a project through `create.cwd`, and the client
+reads its associated service as `remote:deeppilot`. Vendored Cordis and
+Schemastery move to `4.2.2-alpha.3` and `3.20.2-alpha.3`.
 
 | Component | Contract |
 |---|---|
-| DSH history | `SessionController.page` reads the original event records. The bridge converts the phone's exclusive sequence to the Host's inclusive cutoff. |
+| DSH history | `SessionController.events` reads the original event records. The bridge converts the phone's exclusive sequence to the Host's inclusive cutoff. |
 | Model catalog | `ctx.modelController.catalog()`, read per call so a late-mounting controller is picked up. The `0.2.x` `SessionController.modelCatalog()` path is removed. |
 | DSH interactions | The resident client uses the Node Client exports and `installConnection`. It creates an owner/answer Peer for the Gateway stream and the shared Fetch handler. |
 | Project files | `workspaceFiles.scopeOf` supplies the current root. The `0.2.2` session-header fallback is removed. Browsing can be turned off in the plugin settings. |
@@ -50,6 +52,13 @@ The verbose-diagnostics field moved from the top-level `debug` to
 carries the old top-level `debug: true` is accepted but that value is ignored:
 verbose logging must be turned on again from the settings page. No other config
 field changed shape, and the old key is not read anywhere in this version.
+
+## 0.4.0-alpha.1 audit outcome
+
+- **Upgrade guide.** Read all 40 guides under `v0.3.0-rc.2`, `v0.3.0-rc.3`, `v0.3.0-rc.4` and `v0.4.0-alpha.1`. Those that reach the plugin are `session-history-events`, `workspace-identity-by-id`, `workspace-environment`, `workspace-client-environments` and `cordis-associate-colon`; the two compaction guides affect only the synthetic smoke fixture's context window. The CUA, execution-host, forge/worktree, model-catalogue, session-persistence, subagent, credentials, auxiliary-model, agent-carrier and job-registry guides have no plugin call site.
+- **Adaptations.** `SessionController.page` became `SessionController.events`, returning `{ records, hasMore }`; the bridge keeps mapping the phone's exclusive `beforeSeq` to an inclusive `throughSeq`. Host-level schedule create/edit requests now forward the optional `workspaceId` alongside `cwd` and `agentPreset`, because a new Session is no longer placed in a Workspace by its cwd. The client resolves its namespace through `ctx.get('remote:deeppilot')`. The same `workspaceId` field is mirrored in the iOS and Android protocol models. Cordis is `4.2.2-alpha.3` and Schemastery `3.20.2-alpha.3`; the development DSH pins and the compatibility gate use `0.4.0-alpha.1` at the `>=0.4.0-alpha.1 <0.4.1-0` range.
+- **Verification.** `npm test` ran 800 tests: 798 pass, 0 fail, 1 existing skip, 1 existing todo; `npm run typecheck`, `npm run build`, `npm run check:config-schema`, `npm run smoke:helper`, all six `bin/SHA256SUMS`, and the helper Go tests pass after unsetting the stale `GOROOT`. An isolated 0.4.0-alpha.1 Web host accepted the linked bundle, answered `/phone/health` 200 (`protocolVersion` 2, `serverVersion` 0.10.1, data plane active), passed `smoke-live.mts commands` 29/29 and a 6/6 real-WSS schedule `workspaceId` create/view/delete probe, and rendered the DeepPilot settings page in Chrome with no console or page errors. iOS `HostScheduleTests` passed 33/33 and Android `:core:test` passed under JDK 21.
+- **Boundaries.** Runtime checks used an isolated `DSH_HOME`, a synthetic device and a synthetic local model. The active `web` profile was not restarted, so it keeps its old bundle until reload; real phones, Funnel, APNs, provider turns and hosted Web UI on the production profile remain unverified. The Web UI's one historical-failure entry in the isolated settings page is the throwaway probe's WebSocket closing with code 1005 without a close code, not a plugin failure. Details are in [the DSH release record](./docs/DSH_RELEASE_MEMORY.md).
 
 ## Historical DSH audits
 

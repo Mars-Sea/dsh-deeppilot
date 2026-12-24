@@ -300,6 +300,11 @@ test('宿主级 facade 投影分页列表、timing/target，并隐藏 involvedSe
         targetSessionId: 'session-reserved',
       },
     }),
+    // DSH 0.4.0-alpha.1: a new-session target now names its workspace by id.
+    hostTask({
+      id: 'schedule-host-3',
+      target: { kind: 'new', create: { workspaceId: 'workspace-1', agentPreset: 'default' } },
+    }),
   ])
   const schedule = hostScheduleApi(proxy)
 
@@ -307,9 +312,9 @@ test('宿主级 facade 投影分页列表、timing/target，并隐藏 involvedSe
   assert.equal(page.result?.ok, true)
   if (!page.result?.ok) return
   assert.deepEqual(calls[0], { operation: 'list', payload: { limit: 50, offset: 0 } })
-  assert.equal(page.result.value.total, 2)
-  assert.equal(page.result.value.shown, 2)
-  const [first, second] = page.result.value.tasks
+  assert.equal(page.result.value.total, 3)
+  assert.equal(page.result.value.shown, 3)
+  const [first, second, third] = page.result.value.tasks
   assert.deepEqual(first!.timing, { kind: 'every', every_seconds: 3600 })
   assert.deepEqual(first!.target, { kind: 'session', sessionId: 'session-1' })
   assert.equal('involvedSessionIds' in first!, false, 'Bridge 不返回 Host 内部字段')
@@ -322,6 +327,10 @@ test('宿主级 facade 投影分页列表、timing/target，并隐藏 involvedSe
     deliveredAt: '2099-01-01T00:00:01.000Z',
     messageId: 'message-9',
     targetSessionId: 'session-reserved',
+  })
+  assert.deepEqual(third!.target, {
+    kind: 'new',
+    create: { workspaceId: 'workspace-1', agentPreset: 'default' },
   })
 
   // view：miss 是结果对象，不是抛错。
@@ -374,6 +383,24 @@ test('宿主级 facade 的 create/edit/run/limits/history 归一化结果与错�
     (calls.filter((call) => call.operation === 'create').at(-1)?.payload as Record<string, unknown>).target,
     { kind: 'new_once', create: { cwd: '/tmp' } },
     '请求侧 target 不带 new_once 的预留 sessionId',
+  )
+
+  // DSH 0.4.0-alpha.1: workspace-bound targets keep their workspaceId through
+  // the Host request projection (it used to be dropped with the other create fields).
+  const workspaceTarget = { kind: 'new', create: { workspaceId: 'workspace-1', agentPreset: 'default' } } as const
+  const workspaceBound = await schedule.create({
+    rpcId: 'c3',
+    payload: {
+      title: '工作区目标',
+      prompt: '检查',
+      timing: { kind: 'every', every_seconds: 600 },
+      target: workspaceTarget,
+    },
+  })
+  assert.equal(workspaceBound.result?.ok, true)
+  assert.deepEqual(
+    (calls.filter((call) => call.operation === 'create').at(-1)?.payload as Record<string, unknown>).target,
+    workspaceTarget,
   )
 
   // edit update：冲突、成功两条路。
@@ -667,6 +694,14 @@ test('宿主级帧的 validate/handle 与能力门', async () => {
   }), undefined)
   assert.equal(reason(row('c2s.schedule.host.create'), {
     clientRequestId: id, title: 't', prompt: 'p', timing: { kind: 'every', every_seconds: 0 },
+  }), 'invalid schedule host create fields')
+  assert.equal(reason(row('c2s.schedule.host.create'), {
+    clientRequestId: id, title: 't', prompt: 'p', timing: { kind: 'every', every_seconds: 600 },
+    target: { kind: 'new', create: { workspaceId: 'workspace-1' } },
+  }), undefined)
+  assert.equal(reason(row('c2s.schedule.host.create'), {
+    clientRequestId: id, title: 't', prompt: 'p', timing: { kind: 'every', every_seconds: 600 },
+    target: { kind: 'new', create: { workspaceId: 42 } },
   }), 'invalid schedule host create fields')
   assert.equal(reason(row('c2s.schedule.host.edit'), { clientRequestId: id, id: 'i', action: 'delete' }), undefined)
   assert.equal(reason(row('c2s.schedule.host.edit'), { clientRequestId: id, id: 'i', action: 'update', patch: {} }), 'invalid schedule host edit patch')

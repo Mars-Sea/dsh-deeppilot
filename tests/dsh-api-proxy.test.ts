@@ -36,7 +36,7 @@ test('persisted messages open through the Host page and stable bridge shape', as
     },
   ]
   const sessionController = {
-    page: async () => ({ records: rawEvents.map(event => ({ type: 'event', event })), hasMore: false }),
+    events: async () => ({ records: rawEvents.map(event => ({ type: 'event', event })), hasMore: false }),
   }
   const ctx = {
     get: (key: string) => key === 'sessionController' ? sessionController : undefined,
@@ -76,7 +76,7 @@ test('history unwraps Host page events and translates the exclusive cursor', asy
   ]
   const calls: Array<Record<string, unknown>> = []
   const sessionController = {
-    page: async (request: Record<string, unknown>) => {
+    events: async (request: Record<string, unknown>) => {
       calls.push(request)
       return { records, hasMore: true }
     },
@@ -110,7 +110,7 @@ test('history unwraps Host page events and translates the exclusive cursor', asy
 test('alpha.2 history omits the cut when the phone asks for the newest page', async () => {
   const calls: Array<Record<string, unknown>> = []
   const sessionController = {
-    page: async (request: Record<string, unknown>) => {
+    events: async (request: Record<string, unknown>) => {
       calls.push(request)
       return { records: [], hasMore: false }
     },
@@ -564,7 +564,7 @@ test('image read-back sends the complete verified Host reference', async () => {
   const records = [{ type: 'event', event: { type: 'tool/result', seq: 4, data: { callId: 'c', message: { role: 'tool', content: [{ type: 'image', attachment: stored }] } } } }]
   let reads = 0
   const sessionController = {
-    page: async () => ({ records, hasMore: false }),
+    events: async () => ({ records, hasMore: false }),
     attachment: async (request: { sessionId: string; attachment: typeof stored }) => {
       assert.deepEqual(request, { sessionId: 'session-1', attachment: stored })
       reads++

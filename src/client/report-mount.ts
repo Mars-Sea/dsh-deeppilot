@@ -37,7 +37,7 @@ export async function mountReportRemote(
   const namespace = resolveNamespace()
   if (namespace === undefined) {
     await dispose()
-    throw new Error('remote.deeppilot 未注册')
+    throw new Error('remote:deeppilot 未注册')
   }
   return { namespace, dispose }
 }

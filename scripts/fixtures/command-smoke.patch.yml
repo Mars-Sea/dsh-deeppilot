@@ -27,12 +27,14 @@
         models:
           - id: smoke-a
             name: 测试模型甲
-            contextWindow: 32768
+            # DSH 0.4 的 /compact 会检查摘要请求的输入与输出空间；验收会话
+            # 超过十万 token，32K 窗口会让官方压缩先于摘要模型失败。
+            contextWindow: 262144
             maxTokens: 4096
             reasoningEfforts: false
           - id: smoke-b
             name: 测试模型乙
-            contextWindow: 32768
+            contextWindow: 262144
             maxTokens: 4096
             reasoningEfforts: false
 - insert:

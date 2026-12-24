@@ -12,21 +12,28 @@ const packageJson = JSON.parse(
   devDependencies?: Record<string, string>
 }
 
-const DSH_BUILD_VERSION = '0.3.0-rc.2'
-const DSH_RANGE = '>=0.3.0-rc.1 <0.3.1-0'
-const DSH_ADMITTED = ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0']
+const DSH_BUILD_VERSION = '0.4.0-alpha.1'
+const DSH_RANGE = '>=0.4.0-alpha.1 <0.4.1-0'
+const DSH_ADMITTED = ['0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-rc.1', '0.4.0']
 const DSH_REFUSED = [
   '0.2.2-rc.1',
   '0.2.2',
   '0.2.3',
   '0.2.4-alpha.1',
   '0.3.0-0',
-  '0.3.0-alpha.0',
   '0.3.0-alpha.1',
   '0.3.0-alpha.4',
+  '0.3.0-rc.1',
+  '0.3.0-rc.2',
+  '0.3.0-rc.4',
+  '0.3.0',
   '0.3.1-alpha.1',
   '0.3.1',
-  '0.4.0-rc.1',
+  '0.4.0-0',
+  '0.4.0-alpha.0',
+  '0.4.1-alpha.1',
+  '0.4.1',
+  '0.5.0-rc.1',
   '1.0.0',
 ]
 const DSH_PEERS = [
@@ -57,7 +64,7 @@ test('DSH peers declare the same supported versions as the engine', () => {
   }
 })
 
-test('the published range admits only the audited 0.3.0 line', () => {
+test('the published range admits only the audited 0.4.0 line', () => {
   for (const range of [packageJson.engines?.dsh, packageJson.peerDependencies?.['@deepseek-ai/dsh']]) {
     assert.equal(range, DSH_RANGE)
     for (const version of DSH_ADMITTED) {
@@ -73,7 +80,7 @@ test('the published range admits only the audited 0.3.0 line', () => {
 test('the declared Node floor keeps TLS 1.3 hybrid post-quantum key exchange', () => {
   // OpenSSL 3.5 made X25519MLKEM768 the first default TLS 1.3 group, and Node
   // ships that OpenSSL from 22.20 and 24.5 on. The floor is below every Node
-  // runtime the supported DSH 0.3.0 line loads on, so no supported host falls
+  // runtime the supported DSH 0.4.0 line loads on, so no supported host falls
   // back to classical key exchange without saying so.
   // tests/tls-post-quantum.test.ts asserts the negotiation itself.
   const floor = '>=24.9.0'
@@ -81,10 +88,10 @@ test('the declared Node floor keeps TLS 1.3 hybrid post-quantum key exchange', (
   assert.equal(semver.satisfies(process.version, floor), true, `test runtime ${process.version}`)
 })
 
-test('vendor peer ranges only admit the supported 0.3.0 runtime libraries', () => {
+test('vendor peer ranges only admit the supported 0.4.0 runtime libraries', () => {
   for (const [name, version, older] of [
-    ['@deepseek-ai/cordis', '4.2.0', '4.1.0'],
-    ['@deepseek-ai/schemastery', '3.20.0', '3.19.0'],
+    ['@deepseek-ai/cordis', '4.2.2-alpha.3', '4.2.0'],
+    ['@deepseek-ai/schemastery', '3.20.2-alpha.3', '3.20.0'],
   ] as const) {
     assert.equal(packageJson.devDependencies?.[name], version)
     const range = packageJson.peerDependencies?.[name]
@@ -94,7 +101,7 @@ test('vendor peer ranges only admit the supported 0.3.0 runtime libraries', () =
   }
 })
 
-test('typechecked DSH packages are pinned to the audited RC release', () => {
+test('typechecked DSH packages are pinned to the audited Alpha release', () => {
   for (const name of [
     '@deepseek-ai/dsh-api-gateway',
     '@deepseek-ai/dsh-client-connection',

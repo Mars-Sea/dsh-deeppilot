@@ -147,7 +147,7 @@ export function createFakeControllers(): {
 
   const sessionController = {
     list: async () => { recorder.sessionListCalls += 1; return { items: [] } },
-    page: async () => ({ records: [], hasMore: false }),
+    events: async () => ({ records: [], hasMore: false }),
     create: async () => ({ sessionId: 'fake-session', agentPreset: 'standard' }),
     fork: async () => ({ sessionId: 'fake-fork' }),
     selectModel: async () => ({ selected: { provider: 'fake-provider', model: 'fake-model' } }),
