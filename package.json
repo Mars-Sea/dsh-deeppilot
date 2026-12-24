@@ -1,6 +1,6 @@
 {
   "name": "dsh-deeppilot",
-  "version": "0.10.1",
+  "version": "0.11.0-alpha.1",
   "description": "DeepPilot companion plugin for DeepSeek Harness: use DSH from a native iPhone app over an authenticated, direct connection to your own computer.",
   "repository": {
     "type": "git",
