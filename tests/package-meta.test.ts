@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
+import { join } from 'node:path'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import * as pluginEntry from '../src/index.ts'
+import { checkDocsLinks } from '../scripts/check-docs-links.mjs'
 
 /** package.json fields this test guards for Plugin Manager display metadata. */
 const packageJson = JSON.parse(
@@ -136,4 +142,62 @@ test('each detail document references one packaged feature image', async () => {
     assert.ok(info.isFile(), `${imagePath} exists`)
     assert.ok(info.size <= 1024 * 1024, `${imagePath} stays within 1 MiB`)
   }
+})
+
+test('plugin entry exports the required Cordis plugin contract', () => {
+  assert.equal(pluginEntry.name, 'deeppilot', 'plugin entry must export name === "deeppilot"')
+  assert.ok(Array.isArray(pluginEntry.inject), 'plugin entry must export inject array')
+  assert.equal(typeof pluginEntry.Config, 'function', 'plugin entry must export Config schema')
+  assert.equal(typeof pluginEntry.apply, 'function', 'plugin entry must export apply(ctx, options)')
+})
+
+test('npm package files exclude local ADRs and internal maintainer/agent docs', () => {
+  const files = packageJson.files ?? []
+  const forbidden = [
+    'docs/adr',
+    'SKILL.md',
+    'docs/DSH_RELEASE_MEMORY.md',
+    'docs/DSH_022_FEATURES.md',
+    'docs/NPM_PUBLISHING.md',
+  ]
+  for (const entry of forbidden) {
+    assert.equal(
+      files.some((item) => item === entry || item.startsWith(entry + '/')),
+      false,
+      `package.json files must not publish internal/local path "${entry}"`,
+    )
+  }
+})
+
+test('tracked public markdown does not leak private deeppilot-ios repository subpaths', async () => {
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  const tracked = execFileSync('git', ['ls-files', '-z', '*.md', 'docs/**/*.md', 'scripts/**/*.md', 'tests/**/*.md'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter(Boolean)
+  const leaks: string[] = []
+  for (const rel of tracked) {
+    const abs = join(root, rel)
+    if (!existsSync(abs)) continue
+    const content = await readFile(abs, 'utf8')
+    const lines = content.split('\n')
+    lines.forEach((line, idx) => {
+      if (/\bdeeppilot-ios\/[^\s`"'）)]+/.test(line)) {
+        leaks.push(`${rel}:${idx + 1}: ${line.trim()}`)
+      }
+    })
+  }
+  assert.deepEqual(
+    leaks,
+    [],
+    `public markdown must not reference private deeppilot-ios/ subpaths:\n${leaks.join('\n')}`,
+  )
+})
+
+test('live documentation has no broken relative links', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  const broken = checkDocsLinks(root)
+  assert.deepEqual(broken, [], `fix broken relative links in live docs:\n${broken.join('\n')}`)
 })

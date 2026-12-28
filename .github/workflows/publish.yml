@@ -99,6 +99,9 @@ jobs:
           console.log(`版本与源码校验通过：${version}，分发标签：${tag}`)
           NODE
 
+      - name: 校验发布说明格式
+        run: node scripts/check-release-notes.mjs "$RELEASE_VERSION"
+
       - name: 检查生产依赖安全性
         run: npm audit --omit=dev --audit-level=high
       - name: 运行插件测试

@@ -65,7 +65,7 @@ import { pushScopeFor } from './connection-policy.ts'
 import { capabilityBits } from './host-capabilities.ts'
 import { projectQueue, promptRequestId } from './prompt-queue.ts'
 import { hostFailureOf, wireErrorOf, type WireErrorCode } from './wire-errors.ts'
-import { formatLogLine } from './diagnostics.ts'
+import { emitLog } from './diagnostics.ts'
 import { AssistantStream, type AssistantStreamDelta } from './assistant-stream.ts'
 import { ImageRefIndex } from './image-ref-index.ts'
 import { mentionsEndpoint } from './preview-policy.ts'
@@ -245,7 +245,7 @@ export class HostBridge {
   }
 
   diagnostic(message: string): void {
-    console.log(formatLogLine('info', message));
+    emitLog('info', message);
   }
 
   currentCursor(): number {

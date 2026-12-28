@@ -5,7 +5,7 @@
  * `check:config-schema` only proves the Config schema survives the pinned DSH
  * loader. Neither one touches the seams that actually break on a DSH upgrade —
  * the LAN TLS listener, the challenge/prove handshake, and every Host RPC the
- * bridge forwards through `ctx.apiProxy`. This script boots nothing itself: it
+ * bridge forwards through `DshApiProxy` (`ApiProxyLike`). This script boots nothing itself: it
  * drives a `dsh web` profile that already has this working copy installed and
  * asserts the phone protocol end to end against it.
  *

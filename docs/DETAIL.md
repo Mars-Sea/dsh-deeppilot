@@ -6,7 +6,7 @@ It does not replace or modify the DSH Web UI.
 
 ## Pair a phone
 
-1. Open **Settings → DeepPilot** and turn on "Allow phone connections".
+1. Open **Settings → DeepPilot** and confirm "Allow phone connections" is on (it is enabled by default).
 2. Click "Add phone" beside "Paired devices", then scan the code with the DeepPilot app.
    Without a camera, copy the pairing details from the panel and paste them into the app once.
 3. On the same Wi-Fi the phone uses the LAN automatically; away from home it switches to the
@@ -19,13 +19,17 @@ and a physical iPhone keeps the private key in the Secure Enclave.
 
 | Switch | Default | Effect |
 | --- | --- | --- |
-| Allow phone connections | Off | Master switch; when off, no phone can connect |
+| Allow phone connections | On | Master switch; when off, no phone can connect |
 | Remote connection | Off | Embedded Tailscale Funnel, so the phone connects from outside the LAN |
-| Local web preview | On | Opens local web pages mentioned in a session inside the app |
+| Local web preview | On (no longer shown on the settings page) | Opens local web pages mentioned in a session inside the app; set `preview.enabled: false` in config to disable |
 | Let the phone open the desktop web UI | Off | Opens this computer's DSH Web UI, including third-party plugin pages |
 
 The LAN listener is always on, uses its own port (`3098` by default), and serves TLS only.
 The port is configurable on the settings page.
+
+Project file browsing (`files.browse`) is on by default and also has no switch on the settings
+page; set `files.browse: false` in config to disable it. It is separate from "Let the phone
+open the desktop web UI".
 
 ## Privacy
 
@@ -34,13 +38,6 @@ server. The LAN listener uses a certificate the plugin issues itself; its finger
 the app during pairing, and the app refuses plaintext connections. Offline push is optional:
 the relay carries only the device token and limited notification content, never full session
 history.
-
-## Known limitation
-
-DSH enables HMR (hot reload) by default. Updating the plugin from inside the app makes the Host
-roll the update back because of a directory-picker composition conflict: the plugin stays intact
-and the installed version is unchanged. To update in place, turn HMR off first, or update while
-DSH is stopped.
 
 ## More
 

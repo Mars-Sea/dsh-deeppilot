@@ -38,13 +38,32 @@ import { join } from 'node:path'
 export type LogLevel = 'info' | 'warn'
 
 /**
+ * 兜底脱敏：即使某条日志意外拼进了 Bearer 凭据、URL token 参数、64 位十六进制
+ * APNs token 或 PEM 私钥块，也在进入终端或落盘前替换为占位符。
+ * 注意不影响 `sha256:<base64url>` TLS 指纹（43 字符）与 12 位审计来源哈希。
+ */
+export function redactLogMessage(message: string): string {
+  return message
+    .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g, '[redacted-private-key]')
+    .replace(/\b(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}\b/gi, '$1[redacted]')
+    .replace(/([?&](?:token|secret|key|enrollKey|relayToken|code)=)[^&\s"'<>]+/gi, '$1[redacted]')
+    .replace(/(\b(?:relayToken|enrollKey|pairingCode|apnsToken)\s*[:=]\s*["']?)[^\s"',}]+/gi, '$1[redacted]')
+    .replace(/(?<!sha256:)(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])/g, '[redacted-hex64]')
+}
+
+/**
  * 统一日志行格式：`[deeppilot] <ISO 时间戳> <LEVEL> <message>`。
  *
  * 时间戳是 P0 的可观测性基线：没有它，用户贴回来的日志无法与手机端时间
  * 对齐，也无法判断「刚才那次」是哪一次。ISO-8601（UTC）避免时区误读。
  */
 export function formatLogLine(level: LogLevel, message: string, at: number = Date.now()): string {
-  return `[deeppilot] ${new Date(at).toISOString()} ${level.toUpperCase()} ${message}`
+  return `[deeppilot] ${new Date(at).toISOString()} ${level.toUpperCase()} ${redactLogMessage(message)}`
+}
+
+/** 服务端唯一直接写 stdout 的日志出口（其他模块不得裸调 `console.*`）。 */
+export function emitLog(level: LogLevel, message: string, at: number = Date.now()): void {
+  console.log(formatLogLine(level, message, at))
 }
 
 /**
@@ -54,7 +73,7 @@ export function formatLogLine(level: LogLevel, message: string, at: number = Dat
  */
 export function createLogger(): (message: string, level?: LogLevel) => void {
   return (message: string, level: LogLevel = 'info'): void => {
-    console.log(formatLogLine(level, message))
+    emitLog(level, message)
   }
 }
 
@@ -267,7 +286,7 @@ export class DiagnosticsStore {
       ...(extra.closeCode !== undefined ? { closeCode: extra.closeCode } : {}),
       ...(extra.durationMs !== undefined ? { durationMs: Math.max(0, Math.round(extra.durationMs)) } : {}),
       ...(extra.authenticated !== undefined ? { authenticated: extra.authenticated } : {}),
-      ...(extra.detail !== undefined ? { detail: sanitizeText(extra.detail, MAX_DETAIL_CHARS) } : {}),
+      ...(extra.detail !== undefined ? { detail: sanitizeText(redactLogMessage(extra.detail), MAX_DETAIL_CHARS) } : {}),
     }
 
     this.events.push(event)

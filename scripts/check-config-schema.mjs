@@ -110,6 +110,9 @@ try {
   if (props === undefined) {
     throw new Error('deeppilot config schema exposes no object properties to verify')
   }
+  if ('debug' in props) {
+    throw new Error('top-level "debug" was removed and must not be reintroduced; use "diagnostics.debug"')
+  }
   const isVolatile = (key) => props[key]?.['x-cordis']?.volatile === true
   // preview 于 0.9.18 加入：同样是设置页开关直接写、要求热生效的字段。
   for (const key of ['enabled', 'local', 'remote', 'diagnostics', 'preview', 'files']) {

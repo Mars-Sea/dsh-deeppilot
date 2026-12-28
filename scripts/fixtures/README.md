@@ -8,7 +8,7 @@
 
 ## 二、启动与运行
 
-1. 在公共插件仓库构建并打包本地插件。用已安装的官方 `0.2.3-alpha.2` CLI 为全新的 `.dsh-home-command-smoke` 创建 Web 模板；把包安装到该配置的 `node_modules/dsh-deeppilot`。`--from-default-profile` 会替换已有配置，只在首次准备使用。
+1. 在公共插件仓库构建并打包本地插件。用已安装的官方 `0.4.0-alpha.1` CLI 为全新的 `.dsh-home-command-smoke` 创建 Web 模板；把包安装到该配置的 `node_modules/dsh-deeppilot`。`--from-default-profile` 会替换已有配置，只在首次准备使用。
 2. 在该仓库工作目录运行下列命令。`dsh` 代表已安装的官方 CLI；也可替换成对应 `node .../dsh/lib/bin.js`，无需更新本机正在使用的主机。
 
 ```sh

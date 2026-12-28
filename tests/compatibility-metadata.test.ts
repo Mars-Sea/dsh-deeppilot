@@ -115,3 +115,18 @@ test('typechecked DSH packages are pinned to the audited Alpha release', () => {
     assert.equal(range, DSH_BUILD_VERSION, name)
   }
 })
+
+test('public compatibility docs stay aligned with the supported DSH version and range', async () => {
+  for (const doc of ['README.md', 'README.zh-CN.md', 'COMPATIBILITY.md']) {
+    const text = await readFile(new URL(`../${doc}`, import.meta.url), 'utf8')
+    assert.ok(
+      text.includes(DSH_BUILD_VERSION),
+      `${doc} must reference current DSH build baseline ${DSH_BUILD_VERSION}`,
+    )
+  }
+  const compat = await readFile(new URL('../COMPATIBILITY.md', import.meta.url), 'utf8')
+  assert.ok(
+    compat.includes(DSH_RANGE),
+    `COMPATIBILITY.md must declare current engines.dsh range ${DSH_RANGE}`,
+  )
+})

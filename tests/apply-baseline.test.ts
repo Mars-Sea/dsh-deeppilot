@@ -29,6 +29,7 @@ import { join } from 'node:path'
 import { bootApply, isNetworkGateInstalled, reserveEphemeralPort, type ApplyHarness } from './apply-harness.ts'
 
 const SNAPSHOT = new URL('./apply-baseline.snapshot.json', import.meta.url)
+const PKG_VERSION = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version
 const RECORD = process.env.RECORD === '1'
 
 interface NormalizeOptions {
@@ -64,6 +65,7 @@ function normalize(value: unknown, opts: NormalizeOptions): unknown {
     for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
       if (key === 'port' && opts.maskPort === true) out[key] = '<port>'
       else if (key === 'tlsFingerprint') out[key] = '<fingerprint>'
+      else if ((key === 'serverVersion' || key === 'pluginVersion') && item === PKG_VERSION) out[key] = '<pkgVersion>'
       // 网卡数量随机器而变（CI 上可能是 0 张私网网卡）；只保留「有没有」这个信息，
       // 这样快照在开发机与 CI 之间也逐字节一致。
       else if (key === 'lanAddresses' && Array.isArray(item)) out[key] = item.length === 0 ? [] : ['<lanIp>']
@@ -176,6 +178,8 @@ async function recordBaseline(): Promise<ApplyBaseline> {
 
     // ---- 1. 启动即景：完整 report 快照 ----
     const snapshot = await harness.report() as any
+    assert.equal(snapshot.serverVersion, PKG_VERSION, 'report.serverVersion must match package.json version')
+    assert.equal(snapshot.pluginVersion, PKG_VERSION, 'report.pluginVersion must match package.json version')
     const dataDirIsolation = String(snapshot.identityPath).startsWith(dataDir)
     const reportFieldTypes = Object.fromEntries(
       Object.entries(snapshot).map(([key, value]) => [key, jsonType(value)]),

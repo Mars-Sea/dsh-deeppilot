@@ -10,6 +10,7 @@ import { listPhoneDirectory } from './directory-browser.ts'
  */
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
+import { emitLog } from './diagnostics.ts'
 import {
   startDshRemoteInteractions,
   type RemoteApprovalRequest,
@@ -71,7 +72,7 @@ interface SessionControllerLike {
   prompt(request: Record<string, unknown>, signal: AbortSignal): Promise<{ accepted: true }>
   attachment(request: { sessionId: string; attachment: HostImageRef }): Promise<{ attachment: { mediaType?: string }; data: string }>
   cancel(request: { sessionId: string }): { accepted: true }
-  updateQueue(request: { sessionId: string; itemId: string; action: { kind: string } }): Promise<{ accepted: true }>
+  updateQueue?(request: { sessionId: string; itemId: string; action: { kind: string } }): Promise<{ accepted: true }>
   /**
    * Non-activating projection baseline for one session.
    *
@@ -276,6 +277,12 @@ export class DshApiProxy implements ApiProxyLike {
     const session = ctx.get('sessionController') as SessionControllerLike | undefined
     if (session === undefined) throw new Error('DSH sessionController is unavailable')
     this.session = session
+    // Keep optional queue capability honest when a controller omits updateQueue.
+    if (typeof session.updateQueue === 'function') {
+      const updateQueue = session.updateQueue
+      this.sessions.updateQueue = async (request) =>
+        this.call(() => updateQueue.call(session, request.payload!))
+    }
     this.workspaceController = ctx.get('workspaceController') as WorkspaceControllerLike | undefined
     // A profile without the optional workspace service cannot restore a
     // session; keep the phone capability bit honest.
@@ -450,7 +457,6 @@ export class DshApiProxy implements ApiProxyLike {
     selectModel: async (request) => this.call(() => this.session.selectModel(request.payload ?? {})),
     rename: async (request) => this.call(() => this.session.rename(request.payload!)),
     cancel: async (request) => this.call(() => this.session.cancel(request.payload!)),
-    updateQueue: async (request) => this.call(() => this.session.updateQueue(request.payload!)),
     attachment: async (request) => this.call(() => this.session.attachment(request.payload!)),
     projections: async (request) => this.call(async () => {
       const baseline = await this.session.projections(request.payload!, new AbortController().signal)
@@ -561,7 +567,7 @@ export class DshApiProxy implements ApiProxyLike {
         question: (sessionId, request, next) => this.answerQuestion(queue, sessionId, request, next),
       })
     } catch (error) {
-      console.warn(`[deeppilot] DSH Remote interaction client unavailable: ${toError(error).message}`)
+      emitLog('warn', `DSH Remote interaction client unavailable: ${toError(error).message}`)
     }
 
     try {

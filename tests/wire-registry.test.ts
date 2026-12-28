@@ -65,8 +65,12 @@ test('宿主探测位都绑定入站能力门、载荷能力门或出站帧', ()
   const outgoing = new Map(Object.entries(OUTBOUND_HOST_CAPABILITIES))
   for (const bit of Object.keys(HOST_CAPABILITY_PROBES)) {
     assert.ok(gated.has(bit as never) || outgoing.has(bit), `host-probed capability ${bit} gates no wire path`)
+    assert.ok(PROTOCOL.includes(bit), `capability bit ${bit} must be documented in PROTOCOL.md`)
     const type = outgoing.get(bit)
     if (type) assert.ok(PROTOCOL.includes(type), `${type} must be documented`)
+  }
+  for (const bit of BRIDGE_INVARIANT_CAPABILITIES) {
+    assert.ok(PROTOCOL.includes(bit), `bridge capability bit ${bit} must be documented in PROTOCOL.md`)
   }
   for (const bit of HANDLER_GATED_CAPABILITIES) {
     assert.ok(!gated.has(bit as never), 'push 的门在 handler 内（注册先于就绪），不应出现在行上')

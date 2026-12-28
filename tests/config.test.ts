@@ -91,3 +91,18 @@ test('the dev schemastery really wraps volatile fields, and unwrap hides them', 
   assert.equal(normalized.local?.enabled, true)
   assert.equal(normalized.enabled, true)
 })
+
+test('top-level debug field stays removed in favor of diagnostics.debug', () => {
+  const dict = (Config as unknown as { dict?: Record<string, unknown> }).dict ?? {}
+  assert.equal(
+    'debug' in dict,
+    false,
+    'top-level "debug" was removed and must not be reintroduced; use "diagnostics.debug"',
+  )
+  const defaults = normalizeOptions(undefined) as Record<string, unknown>
+  assert.equal(
+    'debug' in defaults,
+    false,
+    'normalized defaults must not expose top-level "debug"; use "diagnostics.debug"',
+  )
+})

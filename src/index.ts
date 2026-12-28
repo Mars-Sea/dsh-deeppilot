@@ -161,7 +161,6 @@ export function apply(ctx: Context, options: unknown): void {
    */
   const diagnostics = new DiagnosticsStore({
     dir: join(dataDir, 'diagnostics'),
-    write: (line) => { console.log(line) },
   })
 
   /**

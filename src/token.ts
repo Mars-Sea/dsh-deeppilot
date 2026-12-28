@@ -1,7 +1,7 @@
 import type { LiveActivityState, NotificationPreferences } from './protocol.ts'
 import { isNotificationPreferences, notificationPreferences } from './notification-preferences.ts'
 import { MAX_DEVICE_NAME_CHARS, sanitizeDeviceField } from './connection-policy.ts'
-import { formatLogLine } from './diagnostics.ts'
+import { emitLog } from './diagnostics.ts'
 import { randomBytes } from 'node:crypto'
 import { access, chmod, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -165,7 +165,7 @@ export class DeviceStore {
         store.devices.set(rec.deviceId, rec)
       }
       if (upgraded > 0) {
-        console.log(formatLogLine('info', `device scopes upgraded for ${upgraded} legacy device(s): scopes completed`))
+        emitLog('info', `device scopes upgraded for ${upgraded} legacy device(s): scopes completed`)
         void store.flush()
       }
     } catch (error) {
@@ -176,8 +176,8 @@ export class DeviceStore {
       store.devices.clear()
       const backup = `${full}.corrupt-${Date.now()}`
       const kept = await rename(full, backup).then(() => true, () => false)
-      console.log(formatLogLine('warn', 'device registry corrupt, starting empty'
-        + (kept ? ' (previous file kept at ' + backup + ')' : '') + ': ' + String(error)))
+      emitLog('warn', 'device registry corrupt, starting empty'
+        + (kept ? ' (previous file kept at ' + backup + ')' : '') + ': ' + String(error))
     }
     return store
   }
@@ -490,8 +490,8 @@ export class DeviceStore {
     this.lastWriteFailureLogAt = now
     const code = (error as NodeJS.ErrnoException | undefined)?.code
     const message = error instanceof Error ? error.message : String(error)
-    console.log(formatLogLine('warn', 'device registry write failed'
+    emitLog('warn', 'device registry write failed'
       + (typeof code === 'string' ? ' code=' + code : '')
-      + ': ' + message.slice(0, 160)))
+      + ': ' + message.slice(0, 160))
   }
 }

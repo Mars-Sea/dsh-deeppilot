@@ -2,7 +2,7 @@ import { createHash, createPrivateKey, createPublicKey, X509Certificate } from '
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { generate } from 'selfsigned'
-import { formatLogLine } from './diagnostics.ts'
+import { emitLog } from './diagnostics.ts'
 
 export { LAN_TLS_FINGERPRINT_PATTERN, isLanTlsFingerprint } from './pairing-qr.ts'
 
@@ -63,8 +63,8 @@ export async function loadOrCreateLanTlsIdentity(dir: string, now: number = Date
       // 并留一行日志——否则用户只会看到手机突然不认证书，而电脑端毫无线索。
       const backup = `${keyPath}.corrupt-${now}`
       const kept = await rename(keyPath, backup).then(() => true, () => false)
-      console.log(formatLogLine('warn', 'LAN TLS private key is not a valid EC key, regenerating identity'
-        + (kept ? ' (previous file kept at ' + backup + ')' : '')))
+      emitLog('warn', 'LAN TLS private key is not a valid EC key, regenerating identity'
+        + (kept ? ' (previous file kept at ' + backup + ')' : ''))
     }
     regenerated = true
     key = undefined
@@ -72,7 +72,7 @@ export async function loadOrCreateLanTlsIdentity(dir: string, now: number = Date
 
   let cert = regenerated ? undefined : await readPem(certPath, (error) => {
     // 证书读失败可以只重签（密钥不变、指纹不变），仍是需要留痕的异常。
-    console.log(formatLogLine('warn', 'LAN TLS certificate unreadable, re-signing with the existing key: ' + describeFileError(error)))
+    emitLog('warn', 'LAN TLS certificate unreadable, re-signing with the existing key: ' + describeFileError(error))
   })
   let resigned = false
   const existing = key !== undefined && cert !== undefined ? inspectCertificate(cert, key, now) : undefined

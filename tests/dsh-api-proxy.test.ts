@@ -533,6 +533,19 @@ test('the Host controller receives the phone queue operation', async () => {
   }
 })
 
+test('promptQueue capability stays false when sessionController omits updateQueue', () => {
+  const proxy = new DshApiProxy({ get: (key: string) =>
+    key === 'sessionController' ? {} : undefined,
+  } as never)
+  const bridge = new HostBridge(proxy, 100)
+  try {
+    assert.equal(proxy.sessions.updateQueue, undefined)
+    assert.equal(bridge.capabilities.promptQueue, false, 'omitted updateQueue must not advertise promptQueue')
+  } finally {
+    bridge.dispose()
+  }
+})
+
 test('schedule capability follows the optional service mounting after the bridge exists', () => {
   let controller: Record<string, unknown> | undefined
   const proxy = new DshApiProxy({ get: (key: string) =>

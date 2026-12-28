@@ -14,10 +14,7 @@ helper changes. The following is the full release validation checklist; use
 
 ```bash
 npm ci
-npm test
-npm run typecheck
-npm run build
-cd helper && go test ./...
+npm run verify:release
 ```
 
 Commit regenerated `lib/` together with source changes; GitHub installs use
@@ -46,7 +43,9 @@ The project is one npm package with internal modules grouped by responsibility:
 - `src/config.ts`, `src/phone-http.ts`, and `src/push-policy.ts` own configuration,
   HTTP-upgrade helpers, and push lifecycle decisions.
 - `src/connection.ts` owns one authenticated phone connection;
-  `src/connection-policy.ts` contains its validation and error policies.
+  `src/wire-registry.ts` and `src/wire-errors.ts` own frame routing, scope/capability
+  gating, and error mapping, while `src/connection-policy.ts` holds connection
+  limits and payload sanitization.
 - `src/host-bridge.ts` orchestrates Host streams and protocol fan-out;
   `src/host-api.ts` defines the structural Host API and
   `src/host-event-projection.ts` contains pure wire projections.
