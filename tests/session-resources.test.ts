@@ -139,6 +139,72 @@ test('text rejects a source changed during reading and diffs preserve line numbe
   assert.deepEqual(diff.lines.slice(1).map(l => [l.kind, l.old, l.new]), [['context', 1, 1], ['added', undefined, 2]])
   f.expire(); assert.equal((await f.api.diff('s', 5, 0, 0, signal)).kind, 'expired'); f.api.dispose()
 })
+test('DSH 0.4.0-alpha.2+ roots scopes use absolute WorkspaceLocation calls for all six paths', async () => {
+  const bytes = Buffer.from('hello\n世界\n'), signal = new AbortController().signal
+  const calls: string[] = []
+  let root = '/project'
+  const events: any[] = [
+    { seq: 1, type: 'turn/start', data: { turn: 1 } },
+    { seq: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: 'answer' }] } } },
+    { seq: 3, type: 'deliverables/presented', data: { turn: 1, files: [{ path: '/outside/result.txt', description: 'ready' }] } },
+  ]
+  const services: any = {
+    sessions: { get: (id: string) => id === 's' ? { header: { cwd: '/project' } } : undefined },
+    fs: { resolve: async (path: string, options: any) => path === '/outside/result.txt' ? path : path.startsWith('/') ? path : options.cwd + '/' + path,
+      fileUrl: (p: string) => 'file://' + p, processPath: (p: string) => p },
+    sessionQuery: { readEvent: async ({ sessionId, seq }: any) => sessionId === 's' ? { session: { cwd: '/project' }, target: events.find(e => e.seq === seq) } : undefined },
+    workspaceFiles: {
+      scopeOf: async (sessionId: string, scopeSignal: AbortSignal) => {
+        assert.equal(scopeSignal, signal)
+        return { sessionId, roots: [{ host: { kind: 'local' }, rootDir: root }] }
+      },
+      stat: async (scope: any, location: any) => {
+        calls.push(`stat:${location.path}`)
+        assert.equal(scope.roots[0].rootDir, root)
+        assert.ok(typeof location === 'object' && typeof location.path === 'string' && location.path.startsWith('/'))
+        return { bytes: bytes.length, version: 'v1' }
+      },
+      read: async (scope: any, location: any, range: any) => {
+        calls.push(`read:${location.path}`)
+        assert.equal(scope.roots[0].rootDir, root)
+        assert.ok(location.path.startsWith('/'))
+        return { text: 'hello\n世界', offset: range.offset, lines: 2, eof: true, version: 'v1', bytes: bytes.length }
+      },
+      readBytes: async (_: any, location: any, { range }: any) => {
+        calls.push(`readBytes:${location.path}`)
+        assert.equal(location.path, '/outside/result.txt')
+        return { data: bytes.subarray(range.offset, range.offset + range.length), offset: range.offset, eof: true, version: 'v1' }
+      },
+      list: async (_: any, location: any) => {
+        calls.push(`list:${location.path}`)
+        assert.ok(location.path.startsWith('/'))
+        assert.equal(location.path === root ? '' : location.path.slice(root.length + 1), location.path === root ? '' : 'src')
+        return { path: location.path === root ? '' : 'src', entries: [{ name: 'a.ts', type: 'file' }], truncated: false }
+      },
+      search: async (_: any, location: any, request: any) => {
+        calls.push(`search:${location.path}:${request.query}`)
+        assert.equal(location.path, root)
+        return { matches: [{ path: 'src/a.ts', type: 'file' }], truncated: false, incomplete: false }
+      },
+    },
+    workspaceChanges: { summary: () => undefined, diff: async () => undefined },
+  }
+  const api = new DshSessionResources({ get: (key: string) => services[key] } as never, async () => ({ events: [], hasMore: false }), () => true)
+  const directory = await api.directory('d', 's', undefined, '', undefined, false, signal)
+  assert.equal(directory.path, '')
+  assert.equal(directory.rootLabel, '/project')
+  await api.directory('d', 's', directory.rootRef, 'src', undefined, false, signal)
+  await api.directory('d', 's', directory.rootRef, '', 'a', false, signal)
+  const manifest = await api.open('d', 's', { kind: 'deliverable', sourceSeq: 3, fileIndex: 0 }, signal)
+  assert.equal(manifest.bytes, bytes.length)
+  api.close('d', 's', manifest.transferId)
+  assert.deepEqual(calls, ['list:/project', 'list:/project/src', 'search:/project:a', 'stat:/outside/result.txt', 'readBytes:/outside/result.txt', 'stat:/outside/result.txt'])
+  root = '/worktree'
+  const moved = await api.directory('d', 's', undefined, '', undefined, false, signal)
+  assert.equal(moved.rootLabel, '/worktree')
+  assert.notEqual(moved.rootRef, directory.rootRef)
+  api.dispose()
+})
 test('provider URL containment and request guards reject traversal and forged file refs', () => {
   assert.equal(insideFileRoot('file:///project', 'file:///project-other/key'), false)
   assert.equal(insideFileRoot('file:///C:/Project', 'file:///c:/project/a.txt'), true)

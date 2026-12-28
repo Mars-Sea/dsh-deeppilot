@@ -13,7 +13,8 @@ const leaf = (path: string): string => path.replace(/\\/g, '/').split('/').at(-1
 function failure(code: 'E_BUSY' | 'E_FORBIDDEN' | 'E_NOT_FOUND' | 'E_PROTOCOL' | 'E_UNSUPPORTED', text: string): never { throw new ControlRejection(code, text) }
 const MAX_FILE_BYTES = 32 * 1024 * 1024
 const FILE_CHUNK_BYTES = 256 * 1024
-interface Scope { sessionId: string; workspaceRoot: string }
+type WorkspaceFilesMode = 'legacy' | 'roots'
+interface Scope { sessionId: string; workspaceRoot: string; mode: WorkspaceFilesMode; raw: Row }
 interface Transfer { deviceId: string; sessionId: string; signal: AbortSignal; data: Buffer; manifest: RemoteFileManifest; touched: number; workspace: boolean; abort: () => void; timer: ReturnType<typeof setTimeout> }
 
 /** Compare canonical provider file URLs, never an untrusted string path prefix. */
@@ -52,6 +53,7 @@ export class DshSessionResources {
   private readonly secret = randomBytes(32)
   private readonly transfers = new Map<string, Transfer>()
   private readonly preparing = new Map<string, { sessionId: string; transferId: string; cancel: AbortController }>()
+  private filesMode: WorkspaceFilesMode | undefined
   private disposed = false
   constructor(private readonly ctx: Context, private readonly history: (sessionId: string, beforeSeq?: number, limit?: number) => Promise<HistoryResult>,
     private readonly browseEnabled: () => boolean = () => false) {}
@@ -62,6 +64,16 @@ export class DshSessionResources {
   get changesAvailable(): boolean { return ['summary', 'diff'].every(k => typeof this.service('workspaceChanges')?.[k] === 'function') && typeof this.service('sessionQuery')?.readEvent === 'function' }
 
   private assertBrowse(): void { if (!this.browseEnabled()) failure('E_FORBIDDEN', '请先在电脑端开启“允许手机浏览项目文件”') }
+  private modeOf(scope: Row | undefined): WorkspaceFilesMode | undefined {
+    if (!scope) return undefined
+    // DSH 0.4.0-alpha.2+ returns authorized roots; alpha.1 returned workspaceRoot.
+    if (Array.isArray(scope.roots)) return 'roots'
+    if (typeof scope.workspaceRoot === 'string' && scope.workspaceRoot) return 'legacy'
+    return undefined
+  }
+  private filesLocation(scope: Scope, path: string): Row | string {
+    return scope.mode === 'roots' ? { path } : path
+  }
   private async scope(sessionId: string, signal: AbortSignal): Promise<Scope> {
     signal.throwIfAborted()
     const live = this.service('sessions')?.get?.(sessionId)?.header
@@ -74,14 +86,23 @@ export class DshSessionResources {
     const scope = await files.scopeOf(sessionId, signal)
     signal.throwIfAborted()
     if (!scope) failure('E_NOT_FOUND', '项目会话已不存在')
-    if (typeof scope.workspaceRoot !== 'string' || !scope.workspaceRoot) failure('E_UNSUPPORTED', '主机未提供项目目录')
-    return { sessionId, workspaceRoot: scope.workspaceRoot }
+    const mode = this.modeOf(scope)
+    if (mode === undefined) failure('E_UNSUPPORTED', '主机未提供项目目录')
+    if (mode === 'roots') {
+      const local = (scope.roots as Row[]).find((root: Row) => root?.host?.kind === 'local' && typeof root?.rootDir === 'string' && root.rootDir)
+      if (!local) failure('E_UNSUPPORTED', '主机未提供项目目录')
+      this.filesMode = mode
+      return { sessionId, workspaceRoot: local.rootDir, mode, raw: scope }
+    }
+    this.filesMode = mode
+    return { sessionId, workspaceRoot: scope.workspaceRoot, mode, raw: scope }
   }
-  private async root(scope: Scope, deviceId: string, signal: AbortSignal): Promise<{ rootRef: string; url: string }> {
+  private async root(scope: Scope, deviceId: string, signal: AbortSignal): Promise<{ rootRef: string; url: string; rootPath: string }> {
     const fs = this.service('fs')!
     const target = await fs.resolve(scope.workspaceRoot, { signal })
     const url = fs.fileUrl(target) as string
-    return { rootRef: createHmac('sha256', this.secret).update(JSON.stringify([deviceId, scope.sessionId, url])).digest('base64url'), url }
+    const rootPath = fs.processPath(target) as string
+    return { rootRef: createHmac('sha256', this.secret).update(JSON.stringify([deviceId, scope.sessionId, url])).digest('base64url'), url, rootPath }
   }
   private async event(sessionId: string, sourceSeq: number, kind: string, signal: AbortSignal): Promise<Row> {
     const read = await this.service('sessionQuery')?.readEvent?.({ sessionId, seq: sourceSeq, before: 0, after: 0 }, signal)
@@ -149,15 +170,26 @@ export class DshSessionResources {
     const trimmedQuery = query?.trim()
     if (trimmedQuery !== undefined && trimmedQuery.length > 0) {
       if (typeof files.search !== 'function') failure('E_UNSUPPORTED', '当前主机不支持搜索项目文件')
-      const result = await files.search(scope, { query: trimmedQuery, excludedPaths: [], includeHidden: hidden, respectGitignore: true }, signal)
+      const request = { query: trimmedQuery, excludedPaths: [], includeHidden: hidden, respectGitignore: true }
+      const result = scope.mode === 'roots'
+        ? await files.search(scope.raw, { path: root.rootPath }, request, signal)
+        : await files.search(scope.raw, request, signal)
       this.assertBrowse(); signal.throwIfAborted()
       return { sessionId, rootRef: root.rootRef, rootLabel: scope.workspaceRoot.slice(0, 4096), path: '', query: trimmedQuery,
         entries: result.matches.slice(0, 500).flatMap((v: Row) => workspaceRelative(v.path) && ['file', 'directory'].includes(v.type)
           ? [{ name: leaf(v.path), path: v.path, kind: v.type }] : []), truncated: result.truncated === true || result.matches.length > 500, incomplete: result.incomplete === true }
     }
-    // DSH WorkspaceFiles.inspect 拒绝空字符串 path，dsh-fs-local.lstat 拒绝纯空白字符串；
-    // 根目录传 '.'，子目录补 './' 前缀，解析后仍回到同一规范化工作区根内。
-    const result = await files.list(scope, path === '' ? '.' : `./${path}`, signal)
+    let result: Row
+    if (scope.mode === 'roots') {
+      // rc.1 WorkspaceFiles.list takes an absolute WorkspaceLocation and confines it to the authorized roots.
+      const fs = this.service('fs')!
+      const absolute = path === '' ? root.rootPath : fs.processPath(await fs.resolve(path, { cwd: scope.workspaceRoot, signal })) as string
+      result = await files.list(scope.raw, { path: absolute }, signal)
+    } else {
+      // DSH WorkspaceFiles.inspect 拒绝空字符串 path，dsh-fs-local.lstat 拒绝纯空白字符串；
+      // 根目录传 '.'，子目录补 './' 前缀，解析后仍回到同一规范化工作区根内。
+      result = await files.list(scope.raw, path === '' ? '.' : `./${path}`, signal)
+    }
     this.assertBrowse(); signal.throwIfAborted()
     const listedPath = typeof result.path === 'string' && workspaceRelative(result.path) ? result.path : path
     return { sessionId, rootRef: root.rootRef, rootLabel: scope.workspaceRoot.slice(0, 4096), path: listedPath,
@@ -173,11 +205,28 @@ export class DshSessionResources {
       // A historical result stays anchored to its recorded path and original
       // session directory even when the project's browsing root moves.
       const read = await this.event(sessionId, ref.sourceSeq, 'deliverables/presented', signal)
-      const path = read.target.data?.files?.[ref.fileIndex]?.path
-      if (typeof path !== 'string' || !path || path.length > 4096) failure('E_NOT_FOUND', '成果文件已不存在')
+      const recordedPath = read.target.data?.files?.[ref.fileIndex]?.path
+      if (typeof recordedPath !== 'string' || !recordedPath || recordedPath.length > 4096) failure('E_NOT_FOUND', '成果文件已不存在')
       const workspaceRoot = read.session.cwd ?? this.service('sandboxPolicy')?.workspaceRoot
       if (typeof workspaceRoot !== 'string') failure('E_UNSUPPORTED', '主机未提供文件目录')
-      return { scope: { sessionId, workspaceRoot }, path, workspace: false }
+      let mode = this.filesMode
+      if (mode === undefined) {
+        const files = this.service('workspaceFiles')
+        if (typeof files?.scopeOf !== 'function') mode = 'legacy'
+        else {
+          const current = await files.scopeOf(sessionId, signal)
+          signal.throwIfAborted()
+          mode = this.modeOf(current)
+          if (mode === undefined) failure('E_NOT_FOUND', '项目会话已不存在')
+        }
+        this.filesMode = mode
+      }
+      if (mode === 'roots') {
+        const fs = this.service('fs')!
+        const target = await fs.resolve(recordedPath, { cwd: workspaceRoot, signal })
+        return { scope: { sessionId, workspaceRoot, mode, raw: { sessionId, roots: [{ host: { kind: 'local' }, rootDir: workspaceRoot }] } }, path: fs.processPath(target) as string, workspace: false }
+      }
+      return { scope: { sessionId, workspaceRoot, mode, raw: { sessionId, workspaceRoot } }, path: recordedPath, workspace: false }
     }
     this.assertBrowse()
     if (!workspaceRelative(ref.path)) failure('E_FORBIDDEN', '只能读取当前项目内的文件')
@@ -185,21 +234,21 @@ export class DshSessionResources {
     if (root.rootRef !== ref.rootRef) failure('E_BUSY', '项目目录已变化，请返回项目根目录')
     const fs = this.service('fs')!, target = await fs.resolve(ref.path, { cwd: scope.workspaceRoot, signal })
     if (!insideFileRoot(root.url, fs.fileUrl(target))) failure('E_FORBIDDEN', '文件不在当前项目内')
-    return { scope, path: fs.processPath(target), workspace: true }
+    return { scope, path: fs.processPath(target) as string, workspace: true }
   }
 
   async stat(deviceId: string, sessionId: string, ref: RemoteFileRef, signal: AbortSignal): Promise<RemoteFileInfo> {
     const { scope, path } = await this.target(deviceId, sessionId, ref, signal)
-    const info = await this.service('workspaceFiles')!.stat(scope, path, signal)
+    const info = await this.service('workspaceFiles')!.stat(scope.raw, this.filesLocation(scope, path), signal)
     signal.throwIfAborted()
     return { sessionId, name: leaf(path), version: info.version, ...(number(info.bytes) ? { bytes: info.bytes } : {}), mediaType: mediaType(path) }
   }
 
   async text(deviceId: string, sessionId: string, ref: RemoteFileRef, offset: number, version: string | undefined, signal: AbortSignal): Promise<RemoteTextPage> {
     const { scope, path, workspace } = await this.target(deviceId, sessionId, ref, signal)
-    const page = await this.service('workspaceFiles')!.read(scope, path, { offset, limit: 200 }, signal)
+    const page = await this.service('workspaceFiles')!.read(scope.raw, this.filesLocation(scope, path), { offset, limit: 200 }, signal)
     signal.throwIfAborted(); if (workspace) this.assertBrowse()
-    const after = await this.service('workspaceFiles')!.stat(scope, path, signal)
+    const after = await this.service('workspaceFiles')!.stat(scope.raw, this.filesLocation(scope, path), signal)
     signal.throwIfAborted()
     if (after.version !== page.version || (version !== undefined && version !== page.version)) failure('E_BUSY', '文件已变化，请重新打开')
     if (typeof page.text !== 'string' || Buffer.byteLength(page.text) > 256 * 1024) failure('E_PROTOCOL', '文本页过大，请在电脑端查看')
@@ -216,13 +265,13 @@ export class DshSessionResources {
     const workSignal = AbortSignal.any([signal, cancel.signal, AbortSignal.timeout(120_000)])
     try {
       const { scope, path, workspace } = await this.target(deviceId, sessionId, ref, workSignal)
-      const files = this.service('workspaceFiles')!, first = await files.stat(scope, path, workSignal)
+      const files = this.service('workspaceFiles')!, first = await files.stat(scope.raw, this.filesLocation(scope, path), workSignal)
       if (number(first.bytes) && first.bytes > MAX_FILE_BYTES) failure('E_PROTOCOL', '文件超过 32 MB，请在电脑上查看')
       const pieces: Buffer[] = []
       let bytes = 0
       for (;;) {
         workSignal.throwIfAborted(); if (workspace) this.assertBrowse()
-        const page = await files.readBytes(scope, path, { range: { offset: bytes, length: FILE_CHUNK_BYTES } }, workSignal)
+        const page = await files.readBytes(scope.raw, this.filesLocation(scope, path), { range: { offset: bytes, length: FILE_CHUNK_BYTES } }, workSignal)
         if (page.version !== first.version || page.offset !== bytes || !(page.data instanceof Uint8Array)) failure('E_BUSY', '文件已变化，请重新打开')
         const part = Buffer.from(page.data.buffer, page.data.byteOffset, page.data.byteLength)
         bytes += part.length
@@ -231,7 +280,7 @@ export class DshSessionResources {
         if (page.eof === true) break
         if (part.length === 0) failure('E_PROTOCOL', '主机未能完整读取文件')
       }
-      const last = await files.stat(scope, path, workSignal)
+      const last = await files.stat(scope.raw, this.filesLocation(scope, path), workSignal)
       workSignal.throwIfAborted(); if (workspace) this.assertBrowse()
       if (last.version !== first.version || (number(first.bytes) && first.bytes !== bytes) || (number(last.bytes) && last.bytes !== bytes)) failure('E_BUSY', '文件已变化，请重新打开')
       if (this.disposed) failure('E_BUSY', '连接已结束')

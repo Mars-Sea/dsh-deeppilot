@@ -1432,6 +1432,7 @@ declare class DshSessionResources {
   private readonly secret;
   private readonly transfers;
   private readonly preparing;
+  private filesMode;
   private disposed;
   constructor(ctx: Context, history: (sessionId: string, beforeSeq?: number, limit?: number) => Promise<HistoryResult>, browseEnabled?: () => boolean);
   private service;
@@ -1439,6 +1440,8 @@ declare class DshSessionResources {
   get workspaceAvailable(): boolean;
   get changesAvailable(): boolean;
   private assertBrowse;
+  private modeOf;
+  private filesLocation;
   private scope;
   private root;
   private event;

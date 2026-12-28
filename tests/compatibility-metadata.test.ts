@@ -12,9 +12,9 @@ const packageJson = JSON.parse(
   devDependencies?: Record<string, string>
 }
 
-const DSH_BUILD_VERSION = '0.4.0-alpha.1'
+const DSH_BUILD_VERSION = '0.4.0-rc.1'
 const DSH_RANGE = '>=0.4.0-alpha.1 <0.4.1-0'
-const DSH_ADMITTED = ['0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-rc.1', '0.4.0']
+const DSH_ADMITTED = ['0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-alpha.3', '0.4.0-rc.1', '0.4.0']
 const DSH_REFUSED = [
   '0.2.2-rc.1',
   '0.2.2',
@@ -89,19 +89,20 @@ test('the declared Node floor keeps TLS 1.3 hybrid post-quantum key exchange', (
 })
 
 test('vendor peer ranges only admit the supported 0.4.0 runtime libraries', () => {
-  for (const [name, version, older] of [
-    ['@deepseek-ai/cordis', '4.2.2-alpha.3', '4.2.0'],
-    ['@deepseek-ai/schemastery', '3.20.2-alpha.3', '3.20.0'],
+  for (const [name, version, prior, older] of [
+    ['@deepseek-ai/cordis', '4.3.0', '4.2.2-alpha.3', '4.2.0'],
+    ['@deepseek-ai/schemastery', '3.21.0', '3.20.2-alpha.3', '3.20.0'],
   ] as const) {
     assert.equal(packageJson.devDependencies?.[name], version)
     const range = packageJson.peerDependencies?.[name]
     assert.ok(range, name)
     assert.equal(semver.satisfies(version, range), true, name)
+    assert.equal(semver.satisfies(prior, range), true, name)
     assert.equal(semver.satisfies(older, range), false, name)
   }
 })
 
-test('typechecked DSH packages are pinned to the audited Alpha release', () => {
+test('typechecked DSH packages are pinned to the audited RC release', () => {
   for (const name of [
     '@deepseek-ai/dsh-api-gateway',
     '@deepseek-ai/dsh-client-connection',
