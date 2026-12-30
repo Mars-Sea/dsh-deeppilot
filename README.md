@@ -53,10 +53,12 @@ Host on your own computer and does not replace or modify the DSH Web UI.
 
 ## Install from npm
 
-This branch builds against DSH `0.4.0-rc.1`. The `0.4.0-rc.1` Web profile
+This branch builds against DSH `0.4.1-alpha.1`. The `0.4.1-alpha.1` Web profile
 requires Node.js 24.22.3 or later in the 24.x line, or Node.js 26.13.1 or later
 in the 26.x line. DeepPilot supports the DSH `0.4.0` line from `0.4.0-alpha.1`
-onward; the `0.3.x` lines are no longer supported. DSH checks the installed
+onward and the `0.4.1` line from `0.4.1-alpha.1` onward; the `0.3.x` lines are
+no longer supported. It declares `>=0.4.0-alpha.1 <0.4.1-0 || >=0.4.1-alpha.1 <0.4.2-0` and refuses `0.4.2`
+prereleases until audited. DSH checks the installed
 plugin's declared range at startup, so a `0.3.x` host refuses this release
 instead of running it with missing adapters.
 See [Compatibility](./COMPATIBILITY.md) for the range and verification record.

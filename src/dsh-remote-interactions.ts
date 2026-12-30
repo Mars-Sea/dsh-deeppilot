@@ -118,7 +118,7 @@ function scopeOf(ctx: Context): string | undefined {
 }
 
 function createAgentScope(ctx: Context, identity: string): Context {
-  const fiber = ctx.plugin(function deeppilotAgentScope() {})
+  const fiber = ctx.use(function deeppilotAgentScope() {})
   return fiber.ctx.extend({
     [agentScopeKey]: identity,
     [Context.filter](listenerCtx: Context) {

@@ -1,21 +1,16 @@
 # Compatibility
 
-This branch builds against DSH `0.4.0-rc.1`. The `0.4.0-rc.1` Web profile
+This branch builds against DSH `0.4.1-alpha.1`. The `0.4.1-alpha.1` Web profile
 requires Node.js 24.22.3 or later in the 24.x line, or Node.js 26.13.1 or later
-in the 26.x line. The plugin declares `>=0.4.0-alpha.1 <0.4.1-0` in `engines.dsh`
-and its DSH peer declarations. This admits `0.4.0-alpha.1`, later `0.4.0`
-alphas and RCs, and the `0.4.0` release in both npm peer resolution and DSH
-activation; every `0.3.x` release is refused. The `0.4.0-alpha.1` upgrade audit
-covers the guides from `0.3.0-rc.2` through `0.4.0-alpha.1`: session history
-moved to `SessionController.events`, schedule creation targets carry
-`workspaceId` instead of binding a project through `create.cwd`, and the client
-reads its associated service as `remote:deeppilot`. Vendored Cordis and
-Schemastery move to `4.2.2-alpha.3` and `3.20.2-alpha.3`. The `0.4.0-rc.1`
-re-audit adds the `0.4.0-alpha.2` and `0.4.0-alpha.3` guides: Workspace Files
-takes `roots` scopes and `WorkspaceLocation` arguments, and the plugin adapter
-supports both that shape and the `0.4.0-alpha.1` `workspaceRoot` shape. The
-development pins now build against `0.4.0-rc.1`, Cordis `4.3.0`, and Schemastery
-`3.21.0`, while the vendor peer ranges keep both the alpha and rc vendors.
+in the 26.x line. The plugin declares `>=0.4.0-alpha.1 <0.4.1-0 || >=0.4.1-alpha.1 <0.4.2-0` in `engines.dsh`
+and its DSH peer declarations. This admits the `0.4.0` line from `0.4.0-alpha.1`
+and the `0.4.1` line from `0.4.1-alpha.1` in both npm peer resolution and DSH
+activation; every `0.3.x` release is refused. Development pins build against
+DSH `0.4.1-alpha.1`, Cordis `4.3.1-alpha.1`, and Schemastery `3.21.1-alpha.1`,
+while the vendor peer ranges also keep the earlier alpha and rc vendors. The
+`0.4.1-alpha.1` audit read the `0.4.0-rc.2` and `0.4.1-alpha.1` upgrade guides
+and compared the imported/called package surfaces; its outcome is recorded
+below and in [the DSH release record](./docs/DSH_RELEASE_MEMORY.md).
 
 | Component | Contract |
 |---|---|
@@ -71,6 +66,14 @@ field changed shape, and the old key is not read anywhere in this version.
 - **Adaptations.** The only plugin call surface broken by the new releases is `workspaceFiles`: `0.4.0-alpha.2` moved `WorkspaceFileScope.workspaceRoot` to `roots` and changed all six file RPCs to `(scope, WorkspaceLocation { path, hostId? }, ...)`, requiring absolute paths. `src/session-resources.ts` now detects the scope shape and calls either shape; `workspaceFiles.stat/read/readBytes/list/search`, deliverables, search results and the phone wire remain compatible. `cordis`, `schemastery`, and the `0.4.0` packages otherwise keep the plugin's imported/called surfaces. Development pins are `0.4.0-rc.1`, Cordis `4.3.0`, and Schemastery `3.21.0`; `engines.dsh` and DSH peer ranges stay `>=0.4.0-alpha.1 <0.4.1-0`, while vendor peer ranges admit both alpha and rc vendors. Phone protocol v2 and stored state do not change.
 - **Verification.** `npm test` ran 813 tests (811 pass, 0 fail, 1 existing skip, 1 existing todo, with the pre-existing auth-replay TODO assertion recorded); `npm run typecheck`, `npm run build` (regenerated `lib/`), `npm run check:config-schema -- 0.4.0-rc.1`, `npm run smoke:helper`, all six `bin/SHA256SUMS`, and `(cd helper && env -u GOROOT go test ./...)` pass. An isolated `0.4.0-rc.1` Web host with the linked bundle returned `/phone/health` 200 (`protocolVersion` 2, `serverVersion` 0.11.0-alpha.1, `dataPlane` true, local phase online), passed `smoke-live.mts commands` 29/29 and a 6/6 real-WSS schedule `workspaceId` create/view/delete probe, and rendered the DeepPilot settings page in Chrome with no console or page errors. iOS `HostScheduleTests` and Android `:core:test` results are recorded in the DSH release record below.
 - **Boundaries.** Runtime checks use an isolated `DSH_HOME`, synthetic device and synthetic local model; the active production `web` profile and port 3080 were not restarted or modified. Real phones, Funnel, APNs, provider turns, hosted production Web UI, and real-disk workspace file browsing beyond the synthetic probes remain unverified. Details are in [the DSH release record](./docs/DSH_RELEASE_MEMORY.md).
+
+## 0.4.1-alpha.1 audit outcome (2026-12-30)
+
+- **Upgrade guide.** Read the 18 new items under `v0.4.0-rc.2` (1) and `v0.4.1-alpha.1` (17), plus the revised `v0.4.0-alpha.2/explicit-hostid-workspace-files` and `v0.2.2-rc.1/subagent-interrupt-default`. The plugin is affected by the Cordis `ctx.plugin()` deprecation (`ctx.use()` migration) and, only when a Host configures an installation directory, `workspace/installation-directory` on `workspaceController.create`. The latter is set by the Windows Desktop profile, while the plugin's documented target is the `web` profile; no protocol field was added. The new `workspace-file/changed` read error is not in a guide and currently falls back to `E_INTERNAL`. The remaining guides have no incompatible plugin call site: agent preset select, auto-review response review, DeepSeekAccount split, local shell providers, file write creation mode, sidebar code viewer, inbox projection, session modes/default `ptc`, browser binary Remote results, CUA presets, and pi-ai 1.12 catalog.
+- **Adaptations.** `engines.dsh` and all ten DSH peer ranges now declare `>=0.4.0-alpha.1 <0.4.1-0 || >=0.4.1-alpha.1 <0.4.2-0`, keeping the `0.4.0` line while admitting the `0.4.1` alpha line in both npm prerelease resolution and DSH activation. Vendor peer ranges add `~4.3.1-alpha.1` and `~3.21.1-alpha.1`; development pins/lock move to DSH `0.4.1-alpha.1`, Cordis `4.3.1-alpha.1`, and Schemastery `3.21.1-alpha.1`. `src/dsh-remote-interactions.ts` uses `ctx.use()`. Phone protocol v2, stored state, and the iOS/Android mirrors do not change.
+- **Verification.** `npm test` ran 813 tests (811 pass, 0 fail, 1 existing skip, 1 existing todo); `npm run typecheck`, `npm run build` (regenerated `lib/`), `npm run check:config-schema -- 0.4.1-alpha.1`, `npm run check:config-schema -- 0.4.0-rc.1`, `npm run check:docs`, and `git diff --check` pass. An isolated linked Web profile under `/tmp/dsh-home-041-repo-verify` booted the installed 0.4.1-alpha.1 CLI on port 53901; `/phone/health` returned 200 (`protocolVersion` 2, `serverVersion` 0.11.1, `dataPlane` true, local phase online). The isolated host was stopped and the production `web` profile and port 3080 were not modified.
+- **Boundaries.** Runtime checks used an isolated `DSH_HOME` and no real phone pairing, Funnel, APNs, provider turn, or production reload. The production profile still rejects this branch's previous bundle until the widened 0.11.1 build is installed and restarted. No package version bump, commit, push, tag, or publish was performed.
+
 
 ## Historical DSH audits
 
